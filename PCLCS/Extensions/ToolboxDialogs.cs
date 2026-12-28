@@ -422,6 +422,131 @@ public static class ToolboxDialogs {
         win.ShowDialog();
     }
 
+
+    public static bool ShowLauncherImporterDialog(Window? owner, string mcFolder, string currentBaseDir) {
+        bool importedAny = false;
+        var win = CreateBaseWindow(owner, "多启动器实例导入与原版 PCL 互通", 780, 520);
+        var root = new DockPanel { Margin = new Thickness(16) };
+
+        var top = new WrapPanel { Margin = new Thickness(0, 0, 0, 10) };
+        var btnAutoScan = MakeBtn("自动扫描本机启动器");
+        var btnPickFolder = MakeBtn("手动选择外部实例目录 (HMCL/MultiMC)");
+        var btnImportMrpack = MakeBtn("导入 .mrpack 整合包");
+        var btnSyncOfficial = MakeBtn("同步原版 PCL 目录配置");
+        top.Children.Add(btnAutoScan);
+        top.Children.Add(btnPickFolder);
+        top.Children.Add(btnImportMrpack);
+        top.Children.Add(btnSyncOfficial);
+        DockPanel.SetDock(top, Dock.Top);
+        root.Children.Add(top);
+
+        var status = new TextBlock {
+            Text = "本版本已默认共享原版 PCL 注册表数据（HKEY_CURRENT_USER\Software\PCL），与原版无缝互通。下方可将 Axolotl / Modrinth / Prism / MultiMC / HMCL 实例导入当前 PCL。",
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 8, 0, 0),
+            Foreground = Brushes.DimGray
+        };
+        DockPanel.SetDock(status, Dock.Bottom);
+        root.Children.Add(status);
+
+        var listBox = new ListBox();
+        root.Children.Add(listBox);
+
+        void RenderList(List<LauncherImporterService.ExternalInstance> items) {
+            listBox.Items.Clear();
+            if (items.Count == 0) {
+                listBox.Items.Add(new TextBlock { Text = "未检测到外部启动器实例，可点击上方按钮手动选择目录或 .mrpack 文件。", Margin = new Thickness(10), Foreground = Brushes.Gray });
+                return;
+            }
+            foreach (var item in items) {
+                var row = new DockPanel { Margin = new Thickness(4) };
+                var btnImp = MakeBtn("导入到当前 PCL");
+                btnImp.Click += (_, _) => {
+                    try {
+                        string dest = LauncherImporterService.ImportInstanceToPcl(item, mcFolder);
+                        importedAny = true;
+                        status.Text = $"导入成功：{dest}";
+                        MessageBox.Show(win, $"已导入实例「{item.Name}」至：
+{dest}
+
+若源实例不含启动器核心 json，请在 PCL「修改版本」补全对应 MC 与加载器版本。", "导入完成", MessageBoxButton.OK, MessageBoxImage.Information);
+                    } catch (Exception ex) {
+                        MessageBox.Show(win, $"导入失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                    }
+                };
+                DockPanel.SetDock(btnImp, Dock.Right);
+                row.Children.Add(btnImp);
+
+                var info = new StackPanel();
+                info.Children.Add(new TextBlock { Text = item.DisplaySummary, FontWeight = FontWeights.SemiBold });
+                info.Children.Add(new TextBlock { Text = item.SourceGameDir, FontSize = 11, Foreground = Brushes.Gray });
+                row.Children.Add(info);
+                listBox.Items.Add(row);
+            }
+        }
+
+        btnAutoScan.Click += (_, _) => {
+            var items = LauncherImporterService.AutoDiscoverInstances();
+            RenderList(items);
+            status.Text = $"自动扫描完成：发现 {items.Count} 个外部启动器实例。";
+        };
+
+        btnPickFolder.Click += (_, _) => {
+            var dlg = new OpenFileDialog {
+                Title = "进入目标实例目录或 .minecraft 目录并任选一个文件（或直接选 hmclversion.cfg / instance.cfg）",
+                Filter = "所有文件 (*.*)|*.*",
+                CheckFileExists = false,
+                FileName = "选择此文件夹"
+            };
+            if (dlg.ShowDialog(win) == true) {
+                string? dir = Path.GetDirectoryName(dlg.FileName);
+                if (!string.IsNullOrEmpty(dir)) {
+                    var items = LauncherImporterService.DiscoverFromFolder(dir!);
+                    RenderList(items);
+                    status.Text = $"从所选目录识别到 {items.Count} 个实例。";
+                }
+            }
+        };
+
+        btnImportMrpack.Click += (_, _) => {
+            var dlg = new OpenFileDialog {
+                Title = "选择 Modrinth 整合包 (.mrpack)",
+                Filter = "Modrinth 整合包 (*.mrpack)|*.mrpack"
+            };
+            if (dlg.ShowDialog(win) == true) {
+                try {
+                    var (dest, summary) = LauncherImporterService.ImportMrpackFile(dlg.FileName, mcFolder);
+                    importedAny = true;
+                    status.Text = $"已导入 .mrpack 至：{dest}";
+                    MessageBox.Show(win, summary, "整合包导入完成", MessageBoxButton.OK, MessageBoxImage.Information);
+                } catch (Exception ex) {
+                    MessageBox.Show(win, $"导入 .mrpack 失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+            }
+        };
+
+        btnSyncOfficial.Click += (_, _) => {
+            var dlg = new OpenFileDialog {
+                Title = "选择原版 Plain Craft Launcher 2.exe（用于复制其同目录 PCL 配置/背景/音乐）",
+                Filter = "原版 PCL 可执行文件 (*.exe)|*.exe|所有文件 (*.*)|*.*"
+            };
+            if (dlg.ShowDialog(win) == true) {
+                try {
+                    string msg = LauncherImporterService.ImportOfficialPclFolderData(dlg.FileName, currentBaseDir);
+                    status.Text = msg;
+                    MessageBox.Show(win, msg, "原版 PCL 数据互通", MessageBoxButton.OK, MessageBoxImage.Information);
+                } catch (Exception ex) {
+                    MessageBox.Show(win, $"同步失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+            }
+        };
+
+        win.Content = root;
+        RenderList(LauncherImporterService.AutoDiscoverInstances());
+        win.ShowDialog();
+        return importedAny;
+    }
+
     private static Window CreateBaseWindow(Window? owner, string title, double width, double height) {
         return new Window {
             Title = title,

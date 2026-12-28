@@ -5,7 +5,7 @@ Friend Module ModSecret
     '标注 PCL 的不同分支，仅用于替换标记
     Public Const VersionBranchMain As String = "OpenSource"
     '在开源版的注册表与常规版的注册表隔离，以防数据冲突
-    Public Const RegFolder As String = "PCLDebug"
+    Public Const RegFolder As String = "PCL"
     '用于微软登录的 ClientId
     Public OAuthClientId As String = If(Environment.GetEnvironmentVariable("PCL_MS_CLIENT_ID"), "")
     'CurseForge API Key
@@ -67,8 +67,46 @@ Friend Module ModSecret
 
     Public Sub ThemeRefresh(Optional NewTheme As Integer = -1)
         Try
-            If ThemeNow = NewTheme AndAlso NewTheme >= 0 Then Return
+            If ThemeNow = NewTheme AndAlso NewTheme >= 0 AndAlso NewTheme <> 14 Then Return
             If NewTheme >= 0 Then ThemeNow = NewTheme
+
+            Select Case ThemeNow
+                Case 0 '龙猫蓝
+                    ColorHue = 210 : ColorSat = 85 : ColorLightAdjust = 0 : ColorHueTopbarDelta = 0
+                Case 1 '甜柠青
+                    ColorHue = 185 : ColorSat = 80 : ColorLightAdjust = -4 : ColorHueTopbarDelta = 10
+                Case 2 '小草绿
+                    ColorHue = 125 : ColorSat = 55 : ColorLightAdjust = -4 : ColorHueTopbarDelta = 12
+                Case 3 '菠萝黄
+                    ColorHue = 46 : ColorSat = 85 : ColorLightAdjust = -6 : ColorHueTopbarDelta = 12
+                Case 4 '橡木棕
+                    ColorHue = 28 : ColorSat = 55 : ColorLightAdjust = -4 : ColorHueTopbarDelta = 8
+                Case 5 '玄素黑
+                    ColorHue = 210 : ColorSat = 5 : ColorLightAdjust = -10 : ColorHueTopbarDelta = 0
+                Case 6 '铁杆粉
+                    ColorHue = 340 : ColorSat = 80 : ColorLightAdjust = 4 : ColorHueTopbarDelta = 15
+                Case 7 '神秘紫
+                    ColorHue = 270 : ColorSat = 70 : ColorLightAdjust = 0 : ColorHueTopbarDelta = 15
+                Case 8 '秋仪金
+                    ColorHue = 42 : ColorSat = 85 : ColorLightAdjust = -4 : ColorHueTopbarDelta = 18
+                Case 9 '活跃橙
+                    ColorHue = 22 : ColorSat = 88 : ColorLightAdjust = -2 : ColorHueTopbarDelta = 15
+                Case 10 '跳票红
+                    ColorHue = 2 : ColorSat = 80 : ColorLightAdjust = -2 : ColorHueTopbarDelta = 12
+                Case 11 '极客蓝
+                    ColorHue = 225 : ColorSat = 88 : ColorLightAdjust = -6 : ColorHueTopbarDelta = 25
+                Case 12 '滑稽彩
+                    ColorHue = 48 : ColorSat = 90 : ColorLightAdjust = -5 : ColorHueTopbarDelta = New Integer() {-35, 0, 35}
+                Case 13 '欧皇彩
+                    ColorHue = 38 : ColorSat = 90 : ColorLightAdjust = -4 : ColorHueTopbarDelta = New Integer() {-25, 0, 45}
+                Case 14 '自定义
+                    ColorHue = Settings.Get(Of Integer)("UiLauncherHue")
+                    ColorSat = Settings.Get(Of Integer)("UiLauncherSat")
+                    ColorLightAdjust = Settings.Get(Of Integer)("UiLauncherLight") - 20
+                    ColorHueTopbarDelta = Settings.Get(Of Integer)("UiLauncherDelta") - 90
+                Case Else
+                    ColorHue = 210 : ColorSat = 85 : ColorLightAdjust = 0 : ColorHueTopbarDelta = 0
+            End Select
 
             Color1 = New MyColor().FromHSL2(ColorHue, ColorSat * 0.2, 25 + ColorLightAdjust * 0.3)
             Color2 = New MyColor().FromHSL2(ColorHue, ColorSat, 45 + ColorLightAdjust)
@@ -133,6 +171,25 @@ Friend Module ModSecret
         End Sub)
     End Sub
     Friend Sub ThemeCheckAll(EffectSetup As Boolean)
+        If Not EffectSetup OrElse FrmSetupUI Is Nothing Then Return
+        RunInUi(Sub()
+                    FrmSetupUI.PanLauncherHide.Visibility = Visibility.Collapsed
+                    For Each ctrl In FrmSetupUI.PanLauncherTheme.Children
+                        If TypeOf ctrl Is MyRadioBox Then
+                            Dim rb = CType(ctrl, MyRadioBox)
+                            If rb.Name = "RadioLauncherTheme5Gray" Then
+                                rb.Visibility = Visibility.Collapsed
+                            Else
+                                rb.IsEnabled = True
+                                rb.Opacity = 1
+                            End If
+                        End If
+                    Next
+                    FrmSetupUI.LabLauncherTheme5Unlock.Visibility = Visibility.Collapsed
+                    FrmSetupUI.LabLauncherTheme8Copy.Visibility = Visibility.Collapsed
+                    FrmSetupUI.LabLauncherTheme9Copy.Visibility = Visibility.Collapsed
+                    FrmSetupUI.LabLauncherTheme11Click.Visibility = Visibility.Collapsed
+                End Sub)
     End Sub
     Friend Function ThemeCheckOne(Id As Integer) As Boolean
         Return True

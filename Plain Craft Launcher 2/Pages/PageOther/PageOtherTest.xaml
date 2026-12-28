@@ -8,6 +8,15 @@
     PanScroll="PanBack">
     <local:MyScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" x:Name="PanBack">
         <StackPanel x:Name="PanMain" Margin="25,10">
+            <local:MyCard Margin="0,15,0,0" Title="多启动器实例导入与原版 PCL 互通">
+                <StackPanel Margin="25,40,25,18">
+                    <TextBlock Text="本版本已与原版 PCL 共用注册表数据（账号、Java、游戏目录、全局设置无缝互通）。支持自动扫描并导入 Axolotl、Modrinth App、Prism、MultiMC、HMCL 及 .mrpack 整合包实例。" TextWrapping="Wrap" Foreground="{DynamicResource ColorBrush3}" Margin="0,0,0,12" />
+                    <WrapPanel>
+                        <local:MyButton x:Name="BtnLauncherImport" Text="打开多启动器导入工具" MinWidth="180" Height="35" Padding="13,0" Margin="0,0,16,0" ColorType="Highlight" />
+                    </WrapPanel>
+                </StackPanel>
+            </local:MyCard>
+
             <local:MyCard Margin="0,15" Title="AI 崩溃分析配置">
                 <StackPanel Margin="25,40,25,18">
                     <Grid>

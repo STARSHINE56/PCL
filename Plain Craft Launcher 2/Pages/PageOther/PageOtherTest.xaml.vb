@@ -13,6 +13,21 @@ Public Class PageOtherTest
         TextSyncKeys.Text = Configs.SyncOptionsKeys.Get()
     End Sub
 
+#Region "多启动器实例导入与原版 PCL 互通"
+
+    Private Sub BtnLauncherImport_Click(sender As Object, e As EventArgs) Handles BtnLauncherImport.Click
+        If String.IsNullOrWhiteSpace(McFolderSelected) OrElse Not Directory.Exists(McFolderSelected) Then
+            Hint("请先在版本选择页指定有效的 .minecraft 游戏文件夹！", HintType.Red)
+            Return
+        End If
+        If ToolboxDialogs.ShowLauncherImporterDialog(FrmMain, McFolderSelected, Paths.Base) Then
+            LoaderFolderRun(McInstanceListLoader, McFolderSelected, LoaderFolderRunType.ForceRun, MaxDepth:=1, ExtraPath:="versions\")
+            Hint("已刷新版本列表！", HintType.Green)
+        End If
+    End Sub
+
+#End Region
+
 #Region "AI 崩溃分析配置"
 
     Private Sub BtnAiSave_Click(sender As Object, e As EventArgs) Handles BtnAiSave.Click
