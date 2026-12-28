@@ -2,6 +2,16 @@ Imports System.Security.Cryptography
 
 Public Class Settings
 
+    Friend Shared Function GetRegPath(Key As String) As String
+        If Key.StartsWithF("CacheMs") OrElse Key.StartsWithF("LoginMs") OrElse
+           Key.StartsWithF("CacheAuth") OrElse Key.StartsWithF("LoginAuth") OrElse
+           Key.StartsWithF("CacheNide") OrElse Key.StartsWithF("LoginNide") Then
+            Return $"HKEY_CURRENT_USER\Software\{RegFolder}\EnhancedAuth"
+        End If
+        Return $"HKEY_CURRENT_USER\Software\{RegFolder}"
+    End Function
+
+
     Public Shared ReadOnly Entries As Dictionary(Of String, Setting) = (New List(Of Setting) From {
         New Setting("Identify", "", Source:=Sources.Registry),
         New Setting("WindowHeight", 550),
@@ -262,7 +272,7 @@ Public Class Settings
                     WriteIni("Setup", Key, Value)
                 Case Sources.Registry
                     Try
-                        RegistryUtils.Write($"HKEY_CURRENT_USER\Software\{RegFolder}", Key, Value)
+                        RegistryUtils.Write(GetRegPath(Key), Key, Value)
                     Catch ex As Exception
                         Logger.Warn(ex, $"写入注册表失败（{Key} → {Value}）", LogBehavior.Toast)
                     End Try
@@ -331,7 +341,7 @@ Public Class Settings
                 Case Sources.Normal
                     GotValue = ReadIni("Setup", Key, DefaultValue)
                 Case Sources.Registry
-                    GotValue = RegistryUtils.TryRead($"HKEY_CURRENT_USER\Software\{RegFolder}", Key, DefaultValue)
+                    GotValue = RegistryUtils.TryRead(GetRegPath(Key), Key, DefaultValue)
                 Case Sources.Instance
                     If Instance Is Nothing Then
                         Throw New Exception($"读取版本设置 {Key} 时未提供目标版本")
@@ -391,7 +401,7 @@ Public Class Settings
                     DeleteIniKey("Setup", Key)
                 Case Sources.Registry
                     Try
-                        RegistryUtils.Delete($"HKEY_CURRENT_USER\Software\{RegFolder}", Key)
+                        RegistryUtils.Delete(GetRegPath(Key), Key)
                     Catch ex As Exception
                         Logger.Warn(ex, $"删除注册表失败（{Key}）", LogBehavior.Toast)
                     End Try
@@ -423,7 +433,7 @@ Public Class Settings
                 Return HasIniKey("Setup", Key)
             Case Sources.Registry
                 Try
-                    Return RegistryUtils.Has($"HKEY_CURRENT_USER\Software\{RegFolder}", Key)
+                    Return RegistryUtils.Has(GetRegPath(Key), Key)
                 Catch ex As Exception
                     Logger.Warn(ex, $"判断注册表 {Key} 是否存在时出错")
                     Return False
