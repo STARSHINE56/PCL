@@ -241,7 +241,9 @@ Friend Module ModSecret
 
         ' 若已检测到待安装新版本，再次点击直接后台静默下载并平滑重启
         If _pendingUpdateRelease IsNot Nothing AndAlso _pendingUpdateRelease.HasUpdate AndAlso Not String.IsNullOrEmpty(_pendingUpdateRelease.AssetDownloadUrl) Then
-            Task.Run(Async Function() Await DownloadAndRestartInlineAsync(_pendingUpdateRelease))
+            Task.Run(Async Function()
+                         Await DownloadAndRestartInlineAsync(_pendingUpdateRelease)
+                     End Function)
             Return
         End If
 
