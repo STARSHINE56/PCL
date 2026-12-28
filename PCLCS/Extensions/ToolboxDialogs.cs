@@ -811,7 +811,7 @@ public static class ToolboxDialogs {
         var pal = GetPalette();
         var (win, bodyHost, status) = CreateThemedShell(
             owner, pal,
-            "检查启动器更新 · STARSHINE56/PCL",
+            "检查启动器更新 · STARSHINE56/SHL",
             $"当前增强版版本：v{GitHubUpdateService.CurrentEnhancedVersion}  ·  自动对接 GitHub Releases 并支持下载校验后平滑自替换重启",
             720, 500);
 

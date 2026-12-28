@@ -1,13 +1,13 @@
 # STARSHINE Launcher
 
-[![Release](https://img.shields.io/github/v/release/STARSHINE56/PCL?style=flat&label=Release&color=1F883D)](https://github.com/STARSHINE56/PCL/releases/latest)
-[![Issues](https://img.shields.io/github/issues/STARSHINE56/PCL?style=flat&label=Issues)](https://github.com/STARSHINE56/PCL/issues)
+[![Release](https://img.shields.io/github/v/release/STARSHINE56/SHL?style=flat&label=Release&color=1F883D)](https://github.com/STARSHINE56/SHL/releases/latest)
+[![Issues](https://img.shields.io/github/issues/STARSHINE56/SHL?style=flat&label=Issues)](https://github.com/STARSHINE56/SHL/issues)
 
 **SHL**（STARSHINE Launcher）是一款简洁、高效的 Minecraft Java 版启动器，支持原有游戏环境无缝衔接、后台全自动优化与多启动器整合包导入。
 
 ## 下载使用
 
-前往 **[Releases 页面](https://github.com/STARSHINE56/PCL/releases/latest)** 下载最新单文件程序 `SHL.exe`，在 Windows 10 / 11（`.NET Framework 4.8`）下直接运行即可。
+前往 **[Releases 页面](https://github.com/STARSHINE56/SHL/releases/latest)** 下载最新单文件程序 `SHL.exe`，在 Windows 10 / 11（`.NET Framework 4.8`）下直接运行即可。
 
 ## 核心特性
 

@@ -52,7 +52,7 @@ public static class ShellIconRefreshService {
     /// <summary>
     /// 刷新当前 EXE、指向当前 EXE 的桌面/开始菜单快捷方式图标与名称，并通知 Windows Shell 刷新图标缓存。
     /// </summary>
-    public static void RefreshShellAndDesktopIcons(string currentExePath, bool forceIe4uinit = false) {
+    public static void RefreshShellAndDesktopIcons(string currentExePath, bool forceIe4uinit = false, string? migratedFromExePath = null) {
         try {
             if (string.IsNullOrWhiteSpace(currentExePath) || !File.Exists(currentExePath)) return;
             string fullExe = Path.GetFullPath(currentExePath);
@@ -65,7 +65,7 @@ public static class ShellIconRefreshService {
             };
             foreach (string folder in shortcutFolders) {
                 if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder)) continue;
-                RefreshShortcutsInFolder(folder, fullExe);
+                RefreshShortcutsInFolder(folder, fullExe, string.IsNullOrWhiteSpace(migratedFromExePath) ? null : Path.GetFullPath(migratedFromExePath!));
             }
 
             // 2. 通知 Explorer 更新当前 EXE 及其所在目录与桌面
@@ -90,7 +90,7 @@ public static class ShellIconRefreshService {
         } catch { }
     }
 
-    private static void RefreshShortcutsInFolder(string folder, string fullExe) {
+    private static void RefreshShortcutsInFolder(string folder, string fullExe, string? migratedFromFullExe) {
         Type? shellType = Type.GetTypeFromProgID("WScript.Shell");
         if (shellType is null) return;
         object? shell = Activator.CreateInstance(shellType);
@@ -109,11 +109,18 @@ public static class ShellIconRefreshService {
                 string? target = scType.InvokeMember("TargetPath", BindingFlags.GetProperty, null, shortcut, null) as string;
                 if (string.IsNullOrWhiteSpace(target)) continue;
 
-                if (!string.Equals(Path.GetFullPath(target!), fullExe, StringComparison.OrdinalIgnoreCase)) {
+                string fullTarget = Path.GetFullPath(target!);
+                bool matchesCurrent = string.Equals(fullTarget, fullExe, StringComparison.OrdinalIgnoreCase);
+                bool matchesMigrated = !string.IsNullOrEmpty(migratedFromFullExe) &&
+                                       string.Equals(fullTarget, migratedFromFullExe, StringComparison.OrdinalIgnoreCase);
+                if (!matchesCurrent && !matchesMigrated) {
                     continue;
                 }
 
-                // 该快捷方式确实指向当前运行的 SHL，强制刷新图标位置与描述
+                // 该快捷方式指向当前（或刚更名迁移前的）SHL，同步 TargetPath、图标位置与描述
+                if (matchesMigrated) {
+                    scType.InvokeMember("TargetPath", BindingFlags.SetProperty, null, shortcut, new object[] { fullExe });
+                }
                 scType.InvokeMember("IconLocation", BindingFlags.SetProperty, null, shortcut, new object[] { fullExe + ",0" });
                 scType.InvokeMember("Description", BindingFlags.SetProperty, null, shortcut, new object[] { "SHL" });
                 scType.InvokeMember("Save", BindingFlags.InvokeMethod, null, shortcut, null);

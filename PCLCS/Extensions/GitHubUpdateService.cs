@@ -20,7 +20,7 @@ namespace PCLCS;
 public static class GitHubUpdateService {
 
     public const string CurrentEnhancedVersion = "1.0.2";
-    public const string RepoOwnerAndName = "STARSHINE56/PCL";
+    public const string RepoOwnerAndName = "STARSHINE56/SHL";
     public const string PrimaryAssetFileName = "SHL.exe";
     public const string FallbackAssetFileName = "STARSHINE.Launcher.exe";
     public const string LegacyAssetFileName = "Plain.Craft.Launcher.2.exe";
@@ -290,23 +290,55 @@ public static class GitHubUpdateService {
             oldProc.WaitForExit(15000);
         } catch { }
 
+        string targetExePath = oldExePath;
+        string? oldDir = Path.GetDirectoryName(oldExePath);
+        string oldBaseName = Path.GetFileNameWithoutExtension(oldExePath);
+        bool isLegacyExeName =
+            oldBaseName.IndexOf("Plain Craft", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            oldBaseName.IndexOf("Plain.Craft", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            oldBaseName.IndexOf("STARSHINE", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            oldBaseName.Equals("PCL", StringComparison.OrdinalIgnoreCase) ||
+            oldBaseName.Equals("PCL2", StringComparison.OrdinalIgnoreCase);
+
+        if (isLegacyExeName && !string.IsNullOrEmpty(oldDir)) {
+            targetExePath = Path.Combine(oldDir, "SHL.exe");
+        }
+
+        bool copied = false;
         for (int i = 0; i < 20; i++) {
             try {
-                File.Copy(newExePath, oldExePath, overwrite: true);
+                File.Copy(newExePath, targetExePath, overwrite: true);
+                copied = true;
                 break;
             } catch {
                 Thread.Sleep(300);
             }
         }
+        if (!copied) {
+            targetExePath = oldExePath;
+            for (int i = 0; i < 10; i++) {
+                try {
+                    File.Copy(newExePath, targetExePath, overwrite: true);
+                    break;
+                } catch {
+                    Thread.Sleep(300);
+                }
+            }
+        } else if (!string.Equals(targetExePath, oldExePath, StringComparison.OrdinalIgnoreCase)) {
+            TryDelete(oldExePath);
+        }
 
-        ShellIconRefreshService.RefreshShellAndDesktopIcons(oldExePath, forceIe4uinit: true);
+        ShellIconRefreshService.RefreshShellAndDesktopIcons(
+            targetExePath,
+            forceIe4uinit: true,
+            migratedFromExePath: string.Equals(targetExePath, oldExePath, StringComparison.OrdinalIgnoreCase) ? null : oldExePath);
 
-        if (triggerRestart && File.Exists(oldExePath)) {
+        if (triggerRestart && File.Exists(targetExePath)) {
             try {
                 Process.Start(new ProcessStartInfo {
-                    FileName = oldExePath,
+                    FileName = targetExePath,
                     UseShellExecute = true,
-                    WorkingDirectory = Path.GetDirectoryName(oldExePath) ?? ""
+                    WorkingDirectory = Path.GetDirectoryName(targetExePath) ?? ""
                 });
             } catch { }
         }

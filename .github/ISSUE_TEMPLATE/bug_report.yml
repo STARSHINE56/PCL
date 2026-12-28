@@ -1,0 +1,32 @@
+name: 问题反馈 (Bug Report)
+description: 反馈 SHL 运行异常、崩溃或下载/登录问题
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: SHL 版本
+      placeholder: 例如 v1.0.2
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: 系统与 Java 环境
+      placeholder: 例如 Windows 11 24H2 / Java 21
+    validations:
+      required: false
+  - type: textarea
+    id: details
+    attributes:
+      label: 问题描述与复现步骤
+      placeholder: 请简述触发该问题的操作步骤与报错表现
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 相关日志（可选）
+      description: 可粘贴 PCL 目录下的 Log1.txt 关键报错片段
+      render: text

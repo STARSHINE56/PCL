@@ -97,10 +97,10 @@ Public Class PageOtherLeft
     End Sub
 
     Public Shared Sub TryFeedback()
-        OpenWebsite("https://github.com/STARSHINE56/PCL/issues")
+        OpenWebsite("https://github.com/STARSHINE56/SHL/issues")
     End Sub
     Public Shared Sub TryVote()
-        OpenWebsite("https://github.com/STARSHINE56/PCL")
+        OpenWebsite("https://github.com/STARSHINE56/SHL")
     End Sub
 
 End Class
