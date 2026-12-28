@@ -1,0 +1,444 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Microsoft.Win32;
+
+namespace PCLCS;
+
+/// <summary>
+/// 轻量原生 WPF 交互窗口集合：存档与数据包管理、截图库、Mod 升级兼容性预检、AI 崩溃分析结果展示。
+/// </summary>
+public static class ToolboxDialogs {
+
+    public static void ShowWorldManager(Window? owner, string instanceName, string instanceIndiePath, string backupRootDir) {
+        var win = CreateBaseWindow(owner, $"存档与数据包管理 - {instanceName}", 820, 520);
+        var root = new DockPanel { Margin = new Thickness(16) };
+
+        var topBar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 10) };
+        var btnRefresh = MakeBtn("刷新列表");
+        var btnRestore = MakeBtn("从备份恢复 (.zip)");
+        var btnOpenSaves = MakeBtn("打开 saves 目录");
+        topBar.Children.Add(btnRefresh);
+        topBar.Children.Add(btnRestore);
+        topBar.Children.Add(btnOpenSaves);
+        DockPanel.SetDock(topBar, Dock.Top);
+        root.Children.Add(topBar);
+
+        var statusBar = new TextBlock { Margin = new Thickness(0, 8, 0, 0), Foreground = Brushes.DimGray };
+        DockPanel.SetDock(statusBar, Dock.Bottom);
+        root.Children.Add(statusBar);
+
+        var listBox = new ListBox { BorderThickness = new Thickness(1), BorderBrush = Brushes.LightGray };
+        root.Children.Add(listBox);
+
+        void Reload() {
+            listBox.Items.Clear();
+            var worlds = WorldAndScreenshotService.ScanWorlds(instanceIndiePath);
+            statusBar.Text = $"共找到 {worlds.Count} 个存档（总计 {WorldAndScreenshotService.FormatBytes(worlds.Sum(w => w.SizeBytes))}）";
+            if (worlds.Count == 0) {
+                listBox.Items.Add(new TextBlock { Text = "当前实例暂无存档。", Margin = new Thickness(12), Foreground = Brushes.Gray });
+                return;
+            }
+            foreach (var w in worlds) {
+                var card = new Border {
+                    BorderBrush = new SolidColorBrush(Color.FromRgb(230, 230, 230)),
+                    BorderThickness = new Thickness(0, 0, 0, 1),
+                    Padding = new Thickness(8)
+                };
+                var row = new DockPanel();
+                var actions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+                var bSeed = MakeBtn("复制种子");
+                bSeed.IsEnabled = !string.IsNullOrEmpty(w.SeedText);
+                bSeed.Click += (_, _) => {
+                    Clipboard.SetText(w.SeedText);
+                    statusBar.Text = $"已复制存档「{w.WorldName}」种子：{w.SeedText}";
+                };
+                var bBackup = MakeBtn("一键备份");
+                bBackup.Click += (_, _) => {
+                    try {
+                        string zip = WorldAndScreenshotService.BackupWorld(w, backupRootDir);
+                        statusBar.Text = $"备份成功：{zip}";
+                        MessageBox.Show(win, $"存档已备份至：\n{zip}", "备份完成", MessageBoxButton.OK, MessageBoxImage.Information);
+                    } catch (Exception ex) {
+                        MessageBox.Show(win, $"备份失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                    }
+                };
+                var bDp = MakeBtn($"数据包 ({w.DataPackCount})");
+                bDp.Click += (_, _) => {
+                    ShowDataPackManager(win, w);
+                    Reload();
+                };
+                var bOpen = MakeBtn("打开");
+                bOpen.Click += (_, _) => Process.Start("explorer.exe", w.FullPath);
+
+                actions.Children.Add(bSeed);
+                actions.Children.Add(bBackup);
+                actions.Children.Add(bDp);
+                actions.Children.Add(bOpen);
+                DockPanel.SetDock(actions, Dock.Right);
+                row.Children.Add(actions);
+
+                var infoStack = new StackPanel();
+                infoStack.Children.Add(new TextBlock {
+                    Text = $"{w.WorldName}  [{w.GameMode}]  {(string.IsNullOrEmpty(w.VersionName) ? "" : $"MC {w.VersionName}")}",
+                    FontWeight = FontWeights.SemiBold,
+                    FontSize = 14
+                });
+                infoStack.Children.Add(new TextBlock {
+                    Text = $"目录：{w.FolderName} | 大小：{w.SizeDisplay} | 上次游玩：{w.LastPlayed:yyyy-MM-dd HH:mm}" +
+                           (string.IsNullOrEmpty(w.SeedText) ? "" : $" | 种子：{w.SeedText}"),
+                    Foreground = Brushes.Gray,
+                    FontSize = 12,
+                    Margin = new Thickness(0, 3, 0, 0)
+                });
+                row.Children.Add(infoStack);
+                card.Child = row;
+                listBox.Items.Add(card);
+            }
+        }
+
+        btnRefresh.Click += (_, _) => Reload();
+        btnOpenSaves.Click += (_, _) => {
+            string s = Path.Combine(instanceIndiePath, "saves");
+            Directory.CreateDirectory(s);
+            Process.Start("explorer.exe", s);
+        };
+        btnRestore.Click += (_, _) => {
+            var dlg = new OpenFileDialog {
+                Title = "选择存档备份 (.zip)",
+                Filter = "存档备份 (*.zip)|*.zip",
+                InitialDirectory = Directory.Exists(backupRootDir) ? backupRootDir : ""
+            };
+            if (dlg.ShowDialog(win) == true) {
+                try {
+                    string target = WorldAndScreenshotService.RestoreWorldBackup(dlg.FileName, instanceIndiePath);
+                    Reload();
+                    statusBar.Text = $"已恢复备份至：{target}";
+                    MessageBox.Show(win, $"存档备份已恢复至：\n{target}", "恢复成功", MessageBoxButton.OK, MessageBoxImage.Information);
+                } catch (Exception ex) {
+                    MessageBox.Show(win, $"恢复失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+            }
+        };
+
+        win.Content = root;
+        Reload();
+        win.ShowDialog();
+    }
+
+    private static void ShowDataPackManager(Window owner, WorldAndScreenshotService.WorldInfo world) {
+        var win = CreateBaseWindow(owner, $"数据包管理 - {world.WorldName}", 600, 420);
+        var root = new DockPanel { Margin = new Thickness(14) };
+        var top = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
+        var btnOpen = MakeBtn("打开 datapacks 目录");
+        btnOpen.Click += (_, _) => {
+            string dp = Path.Combine(world.FullPath, "datapacks");
+            Directory.CreateDirectory(dp);
+            Process.Start("explorer.exe", dp);
+        };
+        top.Children.Add(btnOpen);
+        DockPanel.SetDock(top, Dock.Top);
+        root.Children.Add(top);
+
+        var listBox = new ListBox();
+        root.Children.Add(listBox);
+
+        void Reload() {
+            listBox.Items.Clear();
+            var dps = WorldAndScreenshotService.ListDataPacks(world.FullPath);
+            if (dps.Count == 0) {
+                listBox.Items.Add(new TextBlock { Text = "该存档暂无数据包。", Margin = new Thickness(10), Foreground = Brushes.Gray });
+                return;
+            }
+            foreach (var dp in dps) {
+                var row = new DockPanel { Margin = new Thickness(4) };
+                var btnToggle = MakeBtn(dp.IsEnabled ? "禁用" : "启用");
+                btnToggle.Click += (_, _) => {
+                    try {
+                        WorldAndScreenshotService.ToggleDataPack(dp);
+                        Reload();
+                    } catch (Exception ex) {
+                        MessageBox.Show(win, $"切换失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                    }
+                };
+                DockPanel.SetDock(btnToggle, Dock.Right);
+                row.Children.Add(btnToggle);
+                row.Children.Add(new TextBlock {
+                    Text = $"[{dp.StatusDisplay}] {dp.Name}",
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Foreground = dp.IsEnabled ? Brushes.Black : Brushes.Gray
+                });
+                listBox.Items.Add(row);
+            }
+        }
+
+        win.Content = root;
+        Reload();
+        win.ShowDialog();
+    }
+
+    public static void ShowScreenshotManager(Window? owner, string instanceName, string instanceIndiePath) {
+        var win = CreateBaseWindow(owner, $"截图库管理 - {instanceName}", 860, 560);
+        var root = new DockPanel { Margin = new Thickness(16) };
+
+        var top = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 10) };
+        var btnRefresh = MakeBtn("刷新");
+        var btnOpenDir = MakeBtn("打开 screenshots 目录");
+        top.Children.Add(btnRefresh);
+        top.Children.Add(btnOpenDir);
+        DockPanel.SetDock(top, Dock.Top);
+        root.Children.Add(top);
+
+        var status = new TextBlock { Margin = new Thickness(0, 8, 0, 0), Foreground = Brushes.DimGray };
+        DockPanel.SetDock(status, Dock.Bottom);
+        root.Children.Add(status);
+
+        var scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        var wrap = new WrapPanel();
+        scroll.Content = wrap;
+        root.Children.Add(scroll);
+
+        void Reload() {
+            wrap.Children.Clear();
+            var shots = WorldAndScreenshotService.ScanScreenshots(instanceIndiePath);
+            status.Text = $"共 {shots.Count} 张截图（总计 {WorldAndScreenshotService.FormatBytes(shots.Sum(s => s.SizeBytes))}）";
+            if (shots.Count == 0) {
+                wrap.Children.Add(new TextBlock { Text = "当前实例暂无截图。", Margin = new Thickness(12), Foreground = Brushes.Gray });
+                return;
+            }
+            foreach (var s in shots) {
+                var card = new Border {
+                    Width = 245,
+                    Margin = new Thickness(6),
+                    Padding = new Thickness(8),
+                    BorderBrush = Brushes.LightGray,
+                    BorderThickness = new Thickness(1),
+                    CornerRadius = new CornerRadius(4),
+                    Background = Brushes.White
+                };
+                var sp = new StackPanel();
+                try {
+                    var bmp = new BitmapImage();
+                    bmp.BeginInit();
+                    bmp.CacheOption = BitmapCacheOption.OnLoad;
+                    bmp.DecodePixelWidth = 230;
+                    bmp.UriSource = new Uri(s.FullPath);
+                    bmp.EndInit();
+                    bmp.Freeze();
+                    sp.Children.Add(new Image { Source = bmp, Height = 128, Stretch = Stretch.UniformToFill });
+                } catch {
+                    sp.Children.Add(new TextBlock { Text = "[无法预览]", Height = 128, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center });
+                }
+
+                sp.Children.Add(new TextBlock {
+                    Text = s.FileName,
+                    FontSize = 11,
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                    Margin = new Thickness(0, 6, 0, 2),
+                    ToolTip = s.FileName
+                });
+                sp.Children.Add(new TextBlock {
+                    Text = $"{s.CreatedTime:yyyy-MM-dd HH:mm} | {s.SizeDisplay}",
+                    FontSize = 11,
+                    Foreground = Brushes.Gray
+                });
+
+                var btns = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
+                var bCopy = MakeBtn("复制图片");
+                bCopy.Click += (_, _) => {
+                    try {
+                        var fullBmp = new BitmapImage();
+                        fullBmp.BeginInit();
+                        fullBmp.CacheOption = BitmapCacheOption.OnLoad;
+                        fullBmp.UriSource = new Uri(s.FullPath);
+                        fullBmp.EndInit();
+                        fullBmp.Freeze();
+                        Clipboard.SetImage(fullBmp);
+                        status.Text = $"已复制截图到剪贴板：{s.FileName}";
+                    } catch (Exception ex) {
+                        status.Text = $"复制失败：{ex.Message}";
+                    }
+                };
+                var bOpen = MakeBtn("查看");
+                bOpen.Click += (_, _) => Process.Start(new ProcessStartInfo(s.FullPath) { UseShellExecute = true });
+                var bDel = MakeBtn("删除");
+                bDel.Click += (_, _) => {
+                    if (MessageBox.Show(win, $"确定删除截图 {s.FileName} 吗？", "确认删除", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes) {
+                        try {
+                            File.Delete(s.FullPath);
+                            Reload();
+                        } catch (Exception ex) {
+                            MessageBox.Show(win, $"删除失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                        }
+                    }
+                };
+                btns.Children.Add(bCopy);
+                btns.Children.Add(bOpen);
+                btns.Children.Add(bDel);
+                sp.Children.Add(btns);
+                card.Child = sp;
+                wrap.Children.Add(card);
+            }
+        }
+
+        btnRefresh.Click += (_, _) => Reload();
+        btnOpenDir.Click += (_, _) => {
+            string d = Path.Combine(instanceIndiePath, "screenshots");
+            Directory.CreateDirectory(d);
+            Process.Start("explorer.exe", d);
+        };
+
+        win.Content = root;
+        Reload();
+        win.ShowDialog();
+    }
+
+    public static void ShowModUpgradeDialog(Window? owner, string instanceName, string instanceIndiePath, string defaultMcVersion, string defaultLoader) {
+        var win = CreateBaseWindow(owner, $"Mod 升级兼容性预检 - {instanceName}", 780, 520);
+        var root = new DockPanel { Margin = new Thickness(16) };
+
+        var top = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 10) };
+        top.Children.Add(new TextBlock { Text = "目标 MC 版本：", VerticalAlignment = VerticalAlignment.Center });
+        var tbVer = new TextBox { Width = 110, Text = defaultMcVersion, Margin = new Thickness(4, 0, 12, 0), VerticalContentAlignment = VerticalAlignment.Center };
+        top.Children.Add(tbVer);
+        top.Children.Add(new TextBlock { Text = "目标加载器：", VerticalAlignment = VerticalAlignment.Center });
+        var cbLoader = new ComboBox { Width = 120, Margin = new Thickness(4, 0, 12, 0) };
+        foreach (string l in new[] { "fabric", "neoforge", "forge", "quilt" }) cbLoader.Items.Add(l);
+        cbLoader.SelectedItem = string.IsNullOrWhiteSpace(defaultLoader) ? "fabric" : defaultLoader.ToLowerInvariant();
+        if (cbLoader.SelectedIndex < 0) cbLoader.SelectedIndex = 0;
+        top.Children.Add(cbLoader);
+
+        var btnScan = MakeBtn("开始预检");
+        var btnApply = MakeBtn("一键升级并禁用不兼容 Mod");
+        btnApply.IsEnabled = false;
+        top.Children.Add(btnScan);
+        top.Children.Add(btnApply);
+        DockPanel.SetDock(top, Dock.Top);
+        root.Children.Add(top);
+
+        var status = new TextBlock { Text = "点击「开始预检」通过 Modrinth 哈希接口批量检测当前实例的 Mod 兼容性。", Margin = new Thickness(0, 8, 0, 0), Foreground = Brushes.DimGray };
+        DockPanel.SetDock(status, Dock.Bottom);
+        root.Children.Add(status);
+
+        var listBox = new ListBox();
+        root.Children.Add(listBox);
+
+        ModUpgradeChecker.ModUpgradeReport? lastReport = null;
+
+        btnScan.Click += async (_, _) => {
+            btnScan.IsEnabled = false;
+            btnApply.IsEnabled = false;
+            listBox.Items.Clear();
+            try {
+                var prog = new Progress<string>(msg => status.Text = msg);
+                lastReport = await ModUpgradeChecker.CheckModsAsync(
+                    instanceIndiePath,
+                    tbVer.Text.Trim(),
+                    cbLoader.SelectedItem?.ToString() ?? "fabric",
+                    prog);
+                status.Text = $"检测完成：可升级 {lastReport.UpgradableCount} | 已兼容 {lastReport.UpToDateCount} | 不兼容 {lastReport.IncompatibleCount} | 未识别 {lastReport.UnknownCount}";
+                foreach (var item in lastReport.Items) {
+                    var brush = item.Status switch {
+                        ModUpgradeChecker.ModCompatStatus.Upgradable => Brushes.DarkGreen,
+                        ModUpgradeChecker.ModCompatStatus.UpToDate => Brushes.SteelBlue,
+                        ModUpgradeChecker.ModCompatStatus.Incompatible => Brushes.Firebrick,
+                        _ => Brushes.Gray
+                    };
+                    listBox.Items.Add(new TextBlock {
+                        Text = $"[{item.StatusText}]  {item.FileName}",
+                        Foreground = brush,
+                        Margin = new Thickness(4, 2, 4, 2)
+                    });
+                }
+                btnApply.IsEnabled = lastReport.UpgradableCount > 0 || lastReport.IncompatibleCount > 0;
+            } catch (Exception ex) {
+                status.Text = $"预检失败：{ex.Message}";
+            } finally {
+                btnScan.IsEnabled = true;
+            }
+        };
+
+        btnApply.Click += async (_, _) => {
+            if (lastReport is null) return;
+            if (MessageBox.Show(win,
+                $"即将下载升级 {lastReport.UpgradableCount} 个 Mod，并将 {lastReport.IncompatibleCount} 个不兼容 Mod 重命名为 .disabled。\n是否继续？",
+                "确认执行", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+
+            btnScan.IsEnabled = false;
+            btnApply.IsEnabled = false;
+            try {
+                var prog = new Progress<string>(msg => status.Text = msg);
+                var (upgraded, disabled, errors) = await ModUpgradeChecker.ApplyUpgradePlanAsync(lastReport, true, true, prog);
+                string summary = $"执行完成：已升级 {upgraded} 个，已禁用 {disabled} 个。";
+                if (errors.Count > 0) summary += "\n部分异常：\n" + string.Join("\n", errors.Take(5));
+                status.Text = summary;
+                MessageBox.Show(win, summary, "Mod 升级处理完成", MessageBoxButton.OK, MessageBoxImage.Information);
+            } catch (Exception ex) {
+                MessageBox.Show(win, $"执行失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+            } finally {
+                btnScan.IsEnabled = true;
+            }
+        };
+
+        win.Content = root;
+        win.ShowDialog();
+    }
+
+    public static void ShowTextReportDialog(Window? owner, string title, string content) {
+        var win = CreateBaseWindow(owner, title, 720, 480);
+        var root = new DockPanel { Margin = new Thickness(14) };
+        var bottom = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 10, 0, 0) };
+        var btnCopy = MakeBtn("复制全文");
+        btnCopy.Click += (_, _) => {
+            Clipboard.SetText(content);
+            btnCopy.Content = "已复制";
+        };
+        var btnClose = MakeBtn("关闭");
+        btnClose.Click += (_, _) => win.Close();
+        bottom.Children.Add(btnCopy);
+        bottom.Children.Add(btnClose);
+        DockPanel.SetDock(bottom, Dock.Bottom);
+        root.Children.Add(bottom);
+
+        var tb = new TextBox {
+            Text = content,
+            IsReadOnly = true,
+            TextWrapping = TextWrapping.Wrap,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            FontFamily = new FontFamily("Microsoft YaHei UI"),
+            FontSize = 13,
+            Padding = new Thickness(8)
+        };
+        root.Children.Add(tb);
+        win.Content = root;
+        win.ShowDialog();
+    }
+
+    private static Window CreateBaseWindow(Window? owner, string title, double width, double height) {
+        return new Window {
+            Title = title,
+            Width = width,
+            Height = height,
+            WindowStartupLocation = owner is not null ? WindowStartupLocation.CenterOwner : WindowStartupLocation.CenterScreen,
+            Owner = owner,
+            Background = new SolidColorBrush(Color.FromRgb(248, 249, 251))
+        };
+    }
+
+    private static Button MakeBtn(string text) {
+        return new Button {
+            Content = text,
+            Padding = new Thickness(10, 4, 10, 4),
+            Margin = new Thickness(0, 0, 8, 0),
+            Cursor = System.Windows.Input.Cursors.Hand
+        };
+    }
+}

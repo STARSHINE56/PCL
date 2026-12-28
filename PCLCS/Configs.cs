@@ -16,6 +16,15 @@ public static class Configs {
 
     public static readonly ConfigEntry<bool> HintModifyInstanceWarning = new("HintModifyInstanceWarning", false);
 
+    // 增强功能：AI 崩溃分析与跨实例同步
+
+    public static readonly ConfigEntry<string> AiApiBaseUrl = new("EnhancedAiApiBaseUrl", "https://api.openai.com/v1");
+    public static readonly ConfigEntry<string> AiApiKey = new("EnhancedAiApiKey", "");
+    public static readonly ConfigEntry<string> AiModel = new("EnhancedAiModel", "gpt-4o-mini");
+    public static readonly ConfigEntry<bool> SyncServersEnabled = new("EnhancedSyncServersEnabled", false);
+    public static readonly ConfigEntry<bool> SyncOptionsEnabled = new("EnhancedSyncOptionsEnabled", false);
+    public static readonly ConfigEntry<string> SyncOptionsKeys = new("EnhancedSyncOptionsKeys", InstanceSyncService.DefaultOptionKeys);
+
     static Configs() {
         /// 当 JavaForced 获取到一个不在 JavaList 中的值时，将其重置为 null。
         JavaForced.PreviewGet += (args, provider) => {

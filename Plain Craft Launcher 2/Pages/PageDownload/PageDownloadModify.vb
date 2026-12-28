@@ -701,7 +701,23 @@ Public Class PageDownloadModify
             Warnings.Add("现有的 Mod、资源包等在修改后可能会不兼容！")
         End If
         If Warnings.Any() Then
-            If MyMsgBox("请注意：" & vbCrLf & "• " & Warnings.Join(vbCrLf & "• "), "修改确认", "开始修改", "取消", IsWarn:=True) <> 1 Then Return
+            Dim OfferModPrecheck As Boolean = (IsModLoaderChanged OrElse IsMinecraftVersionChanged) AndAlso InitialTarget.ModLoaderVersions.Any
+            Dim WarnChoice As Integer = MyMsgBox("请注意：" & vbCrLf & "• " & Warnings.Join(vbCrLf & "• "), "修改确认",
+                "开始修改", If(OfferModPrecheck, "预检 Mod 兼容性", "取消"), If(OfferModPrecheck, "取消", ""), IsWarn:=True)
+            If OfferModPrecheck AndAlso WarnChoice = 2 Then
+                Dim targetLoaderName As String = "fabric"
+                If Target.ModLoaderVersions.ContainsKey(ModLoaders.NeoForge) Then
+                    targetLoaderName = "neoforge"
+                ElseIf Target.ModLoaderVersions.ContainsKey(ModLoaders.Forge) Then
+                    targetLoaderName = "forge"
+                ElseIf Target.ModLoaderVersions.ContainsKey(ModLoaders.Fabric) Then
+                    targetLoaderName = "fabric"
+                End If
+                ToolboxDialogs.ShowModUpgradeDialog(FrmMain, TargetInstance.Name, TargetInstance.PathIndie, Target.MinecraftVersion, targetLoaderName)
+                Return
+            ElseIf WarnChoice <> 1 Then
+                Return
+            End If
         End If
         If Not Configs.HintModifyInstanceWarning.Get() Then Configs.HintModifyInstanceWarning.Set(True)
         '开始修改

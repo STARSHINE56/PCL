@@ -2169,6 +2169,12 @@ IgnoreCustomSkin:
         If WindowTitle = "" Then WindowTitle = Settings.Get(Of String)("LaunchArgumentTitle")
         WindowTitle = ArgumentReplace(WindowTitle, ReplaceTime:=False)
 
+        '跨实例同步（启动前合并全局服务器列表与基础设置）
+        Dim SyncNote As String = InstanceSyncService.SyncBeforeLaunch(
+            McInstanceSelected.PathIndie, Path.Combine(Paths.Base, "PCL", "Sync"),
+            Configs.SyncServersEnabled.Get(), Configs.SyncOptionsEnabled.Get(), Configs.SyncOptionsKeys.Get())
+        If Not String.IsNullOrEmpty(SyncNote) Then McLaunchLog("跨实例同步：" & SyncNote)
+
         '初始化等待
         Dim Watcher As New Watcher(Loader, McInstanceSelected, WindowTitle)
         McLaunchWatcher = Watcher

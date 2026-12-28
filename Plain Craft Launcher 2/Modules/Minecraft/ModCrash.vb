@@ -863,7 +863,7 @@ NextStack:
         FrmMain.ShowWindowToTop()
         Dim Detail As String = GetAnalyzeResult(IsManualAnalyze)
         Select Case MyMsgBox(Detail, If(IsManualAnalyze, "错误报告分析结果", "Minecraft 出现错误"),
-            "确定", If(IsManualAnalyze OrElse DirectFile Is Nothing, "", "查看输出"), If(IsManualAnalyze, "", "导出错误报告"),
+            "确定", If(IsManualAnalyze OrElse DirectFile Is Nothing, "", "查看输出"), If(IsManualAnalyze, "AI 分析 / 上传", "AI 分析 / 导出"),
             Button2Action:=If(IsManualAnalyze OrElse DirectFile Is Nothing, Nothing,
             Sub()
                 '弹窗选择：查看输出
@@ -876,6 +876,62 @@ NextStack:
                 End If
             End Sub))
             Case 3
+                '弹窗选择：AI 深度分析 / 上传日志 (mclo.gs) / 导出本地错误报告
+                Dim ActionChoice As Integer = MyMsgBox("请选择要对本次错误报告执行的操作：", "错误报告操作",
+                    "AI 深度分析", "上传日志 (mclo.gs)", If(IsManualAnalyze, "取消", "导出错误报告 (.zip)"))
+                If ActionChoice = 1 Then
+                    Dim AllLogFiles As New List(Of String)(OutputFiles)
+                    If ExtraFiles IsNot Nothing Then AllLogFiles.AddRange(ExtraFiles)
+                    If DirectFile IsNot Nothing AndAlso FileUtils.Exists(DirectFile.Value.Key) AndAlso Not AllLogFiles.Contains(DirectFile.Value.Key) Then
+                        AllLogFiles.Insert(0, DirectFile.Value.Key)
+                    End If
+                    Dim Digest As String = CrashAiAndLogShare.BuildSanitizedLogDigest(AllLogFiles)
+                    If String.IsNullOrWhiteSpace(Digest) AndAlso DirectFile IsNot Nothing Then
+                        Digest = DirectFile.Value.Value.Join(vbCrLf)
+                    End If
+                    Dim InstName As String = If(TargetInstance Is Nothing, "未知实例", TargetInstance.VersionDisplayName)
+                    Hint("正在调用 AI 分析崩溃日志，请稍候……")
+                    RunInNewThread(Sub()
+                                       Dim AiRes = CrashAiAndLogShare.AnalyzeCrashWithAiAsync(
+                                           Configs.AiApiBaseUrl.Get(), Configs.AiApiKey.Get(), Configs.AiModel.Get(),
+                                           Detail, Digest, InstName).GetAwaiter().GetResult()
+                                       RunInUi(Sub()
+                                                   If AiRes.Success Then
+                                                       ToolboxDialogs.ShowTextReportDialog(FrmMain, "AI 崩溃深度分析结果", AiRes.Content)
+                                                   Else
+                                                       MyMsgBox(AiRes.Error, "AI 崩溃分析失败", IsWarn:=True)
+                                                   End If
+                                               End Sub)
+                                   End Sub, "AI Crash Analyzer")
+                    Return
+                ElseIf ActionChoice = 2 Then
+                    Dim AllLogFiles As New List(Of String)(OutputFiles)
+                    If ExtraFiles IsNot Nothing Then AllLogFiles.AddRange(ExtraFiles)
+                    If DirectFile IsNot Nothing AndAlso FileUtils.Exists(DirectFile.Value.Key) AndAlso Not AllLogFiles.Contains(DirectFile.Value.Key) Then
+                        AllLogFiles.Insert(0, DirectFile.Value.Key)
+                    End If
+                    Dim Digest As String = CrashAiAndLogShare.BuildSanitizedLogDigest(AllLogFiles, 180000)
+                    If String.IsNullOrWhiteSpace(Digest) AndAlso DirectFile IsNot Nothing Then
+                        Digest = DirectFile.Value.Value.Join(vbCrLf)
+                    End If
+                    Hint("正在上传脱敏日志到 mclo.gs……")
+                    RunInNewThread(Sub()
+                                       Dim ShareRes = CrashAiAndLogShare.UploadToMclogsAsync(Digest).GetAwaiter().GetResult()
+                                       RunInUi(Sub()
+                                                   If ShareRes.Success Then
+                                                       ClipboardSet(ShareRes.Url)
+                                                       If MyMsgBox($"日志已成功上传并自动复制链接到剪贴板：{vbCrLf}{ShareRes.Url}", "日志上传成功", "在浏览器打开", "关闭") = 1 Then
+                                                           OpenWebsite(ShareRes.Url)
+                                                       End If
+                                                   Else
+                                                       MyMsgBox("上传日志到 mclo.gs 失败：" & ShareRes.Error, "上传失败", IsWarn:=True)
+                                                   End If
+                                               End Sub)
+                                   End Sub, "mclo.gs LogShare")
+                    Return
+                ElseIf IsManualAnalyze Then
+                    Return
+                End If
                 '弹窗选择：导出错误报告
                 Dim FileAddress As String = Nothing
                 Try

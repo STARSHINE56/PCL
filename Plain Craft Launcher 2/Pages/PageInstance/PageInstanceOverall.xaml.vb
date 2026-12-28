@@ -208,6 +208,35 @@ Public Class PageInstanceOverall
 
 #End Region
 
+#Region "卡片：增强管理"
+
+    Private Sub BtnEnhancedWorlds_Click() Handles BtnEnhancedWorlds.Click
+        If PageInstanceLeft.Instance Is Nothing Then Return
+        Dim backupRoot = Path.Combine(Paths.Base, "PCL", "WorldBackups")
+        ToolboxDialogs.ShowWorldManager(FrmMain, PageInstanceLeft.Instance.Name, PageInstanceLeft.Instance.PathIndie, backupRoot)
+    End Sub
+
+    Private Sub BtnEnhancedScreenshots_Click() Handles BtnEnhancedScreenshots.Click
+        If PageInstanceLeft.Instance Is Nothing Then Return
+        ToolboxDialogs.ShowScreenshotManager(FrmMain, PageInstanceLeft.Instance.Name, PageInstanceLeft.Instance.PathIndie)
+    End Sub
+
+    Private Sub BtnEnhancedModUpgrade_Click() Handles BtnEnhancedModUpgrade.Click
+        If PageInstanceLeft.Instance Is Nothing Then Return
+        Dim inst = PageInstanceLeft.Instance
+        Dim defaultLoader As String = "fabric"
+        If (inst.Version.ModLoaders And ModLoaders.NeoForge) <> 0 Then
+            defaultLoader = "neoforge"
+        ElseIf (inst.Version.ModLoaders And ModLoaders.Forge) <> 0 Then
+            defaultLoader = "forge"
+        ElseIf (inst.Version.ModLoaders And ModLoaders.Fabric) <> 0 Then
+            defaultLoader = "fabric"
+        End If
+        ToolboxDialogs.ShowModUpgradeDialog(FrmMain, inst.Name, inst.PathIndie, inst.Version.VanillaName, defaultLoader)
+    End Sub
+
+#End Region
+
 #Region "卡片：管理"
 
     '导出启动脚本

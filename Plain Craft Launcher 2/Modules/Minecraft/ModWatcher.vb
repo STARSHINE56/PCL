@@ -175,6 +175,9 @@ Public Module ModWatcher
                     ElseIf State <> MinecraftState.Crashed Then
                         '正常关闭
                         State = MinecraftState.Ended
+                        InstanceSyncService.SyncAfterExit(
+                            Instance.PathIndie, Path.Combine(Paths.Base, "PCL", "Sync"),
+                            Configs.SyncServersEnabled.Get(), Configs.SyncOptionsEnabled.Get(), Configs.SyncOptionsKeys.Get())
                     End If
                 End If
             Catch ex As Exception
