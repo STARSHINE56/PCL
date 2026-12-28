@@ -441,7 +441,7 @@ public static class ToolboxDialogs {
         root.Children.Add(top);
 
         var status = new TextBlock {
-            Text = "本版本已默认共享原版 PCL 注册表数据（HKEY_CURRENT_USER\Software\PCL），与原版无缝互通。下方可将 Axolotl / Modrinth / Prism / MultiMC / HMCL 实例导入当前 PCL。",
+            Text = "本版本已默认共享原版 PCL 注册表数据（HKEY_CURRENT_USER\\Software\\PCL），与原版无缝互通。下方可将 Axolotl / Modrinth / Prism / MultiMC / HMCL 实例导入当前 PCL。",
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 8, 0, 0),
             Foreground = Brushes.DimGray
@@ -466,10 +466,7 @@ public static class ToolboxDialogs {
                         string dest = LauncherImporterService.ImportInstanceToPcl(item, mcFolder);
                         importedAny = true;
                         status.Text = $"导入成功：{dest}";
-                        MessageBox.Show(win, $"已导入实例「{item.Name}」至：
-{dest}
-
-若源实例不含启动器核心 json，请在 PCL「修改版本」补全对应 MC 与加载器版本。", "导入完成", MessageBoxButton.OK, MessageBoxImage.Information);
+                        MessageBox.Show(win, $"已导入实例「{item.Name}」至：\n{dest}\n\n若源实例不含启动器核心 json，请在 PCL「修改版本」补全对应 MC 与加载器版本。", "导入完成", MessageBoxButton.OK, MessageBoxImage.Information);
                     } catch (Exception ex) {
                         MessageBox.Show(win, $"导入失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
                     }
