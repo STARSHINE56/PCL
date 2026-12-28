@@ -295,6 +295,8 @@ public static class GitHubUpdateService {
             }
         }
 
+        ShellIconRefreshService.RefreshShellAndDesktopIcons(oldExePath, forceIe4uinit: true);
+
         if (triggerRestart && File.Exists(oldExePath)) {
             try {
                 Process.Start(new ProcessStartInfo {
