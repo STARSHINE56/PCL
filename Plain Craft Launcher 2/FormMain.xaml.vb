@@ -455,26 +455,14 @@ Public Class FormMain
             End Try
             '上报
             Telemetry("启动")
-            '首次启动自动放宽扫描与原版 PCL 完整迁移
+            '若本次启动前刚完成静默无缝迁移，刷新 Java 并弹出轻提示（无需重启或弹窗打断）
             Try
-                If PCLCS.AutoMigrationService.ShouldRunFirstLaunchScan(Paths.Base) Then
-                    Dim ScanRes = PCLCS.AutoMigrationService.BroadScan(Paths.Base)
-                    If ScanRes.HasAnythingToMigrate Then
-                        RunInUi(Sub()
-                                    If PCLCS.ToolboxDialogs.ShowAutoMigrationDialog(FrmMain, ScanRes, Paths.Base) Then
-                                        McFolderListLoader.Start(0, IsForceRestart:=True)
-                                        JavaListRefreshWorker.Start()
-                                        ThemeRefresh(Settings.Get(Of Integer)("UiLauncherTheme"))
-                                        PageSetupUI.BackgroundRefresh(False, True)
-                                        MusicRefreshPlay(False, True)
-                                    End If
-                                End Sub)
-                    Else
-                        PCLCS.AutoMigrationService.MarkMigrationHandled(Paths.Base)
-                    End If
+                If Not String.IsNullOrWhiteSpace(PCLCS.AutoMigrationService.LastSilentMigrationHint) Then
+                    JavaListRefreshWorker.Start()
+                    Hint(PCLCS.AutoMigrationService.LastSilentMigrationHint, HintType.Green)
                 End If
             Catch ex As Exception
-                Logger.Warn(ex, "首次启动自动迁移扫描失败")
+                Logger.Warn(ex, "静默迁移后刷新提示失败")
             End Try
         End Sub, "初始化", ThreadPriority.Lowest)
 

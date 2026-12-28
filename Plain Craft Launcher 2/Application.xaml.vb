@@ -79,6 +79,12 @@ Public Class Application
                 MsgBoxStyle.Critical, "运行环境错误")
                 Environment.[Exit](ProcessReturnValues.Cancel)
             End Try
+            '首次启动静默无缝迁移原版 PCL 配置、游戏目录与 Java（在 Settings 与主界面加载前生效，无需重启）
+            Try
+                PCLCS.AutoMigrationService.RunSilentFirstLaunchMigration(Paths.Base)
+            Catch ex As Exception
+                Logger.Warn(ex, "启动前静默迁移失败")
+            End Try
 RetryCacheCheck:
             Try
                 DirectoryUtils.Create(PathTemp)

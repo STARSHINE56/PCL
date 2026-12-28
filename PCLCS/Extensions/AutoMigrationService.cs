@@ -78,6 +78,38 @@ public static class AutoMigrationService {
         } catch { }
     }
 
+    public static string? LastSilentMigrationHint { get; private set; }
+
+    /// <summary>
+    /// 在主窗口与 Settings 加载之前静默执行首次无缝迁移：
+    /// 自动同步原版 PCL 配置/资源、清理失效路径并登记所有有效 .minecraft 目录与 Java，
+    /// 让主窗口首次打开即直接呈现原版游戏配置、主题、版本与 Java，无需弹窗打断或重启。
+    /// </summary>
+    public static bool RunSilentFirstLaunchMigration(string currentBaseDir) {
+        if (!ShouldRunFirstLaunchScan(currentBaseDir)) return false;
+        try {
+            var scan = BroadScan(currentBaseDir);
+            if (!scan.HasAnythingToMigrate) {
+                MarkMigrationHandled(currentBaseDir);
+                return false;
+            }
+            var opts = new MigrationOptions {
+                SyncPclDir = true,
+                SelectedSourcePclDir = scan.OfficialPclDirs.FirstOrDefault(),
+                SyncAppDataPcl = true,
+                SyncMcFoldersAndRegistry = true,
+                CleanDeadMcFolders = true,
+                SyncJavaPaths = true
+            };
+            ExecuteMigration(scan, opts, currentBaseDir);
+            LastSilentMigrationHint = $"已自动无缝衔接原版配置（{scan.McFolders.Count} 个游戏目录，{scan.ValidJavaPaths.Count} 个 Java）！";
+            return true;
+        } catch {
+            MarkMigrationHandled(currentBaseDir);
+            return false;
+        }
+    }
+
     /// <summary>
     /// 放宽目录限制，跨所有本地固定磁盘与常见用户目录自动扫描原版 PCL 完整数据。
     /// </summary>
@@ -302,12 +334,22 @@ public static class AutoMigrationService {
                     string joined = string.Join("|", entries.Select(e => $"{e.Label}>{e.Path}"));
                     key.SetValue("LaunchFolders", joined, RegistryValueKind.String);
 
-                    // 若当前 Setup.ini 未选中有效目录，自动指向版本最多的目录
-                    string bestFolder = entries[0].Path;
-                    UpdateIniKey(Path.Combine(currentBaseDir, "PCL", "Setup.ini"), "LaunchFolderSelect", bestFolder);
+                    // 若当前 Setup.ini 已选中有效目录则保留原选择，否则自动指向版本最多的目录
+                    string setupIni = Path.Combine(currentBaseDir, "PCL", "Setup.ini");
+                    string existingSel = ReadIniKey(setupIni, "LaunchFolderSelect");
+                    if (existingSel.Contains("$") && !string.IsNullOrWhiteSpace(opts.SelectedSourcePclDir)) {
+                        string? srcParent = Directory.GetParent(opts.SelectedSourcePclDir!)?.FullName;
+                        if (!string.IsNullOrEmpty(srcParent)) {
+                            existingSel = existingSel.Replace("$", srcParent!.EndsWith("\\") ? srcParent : srcParent + "\\");
+                        }
+                    }
+                    string chosenFolder = (!string.IsNullOrWhiteSpace(existingSel) && Directory.Exists(existingSel))
+                        ? (existingSel.EndsWith("\\") ? existingSel : existingSel + "\\")
+                        : entries[0].Path;
+                    UpdateIniKey(setupIni, "LaunchFolderSelect", chosenFolder);
                     log.AppendLine($"- 游戏目录：已登记 {entries.Count} 个有效 .minecraft 目录" +
                                    (opts.CleanDeadMcFolders && scan.DeadRegisteredMcFolders.Count > 0 ? $"（已清理 {scan.DeadRegisteredMcFolders.Count} 个失效目录）" : "") +
-                                   $"，默认选中 {bestFolder}。");
+                                   $"，默认选中 {chosenFolder}。");
                 }
             } catch (Exception ex) {
                 log.AppendLine($"- 游戏目录登记失败：{ex.Message}");
@@ -542,6 +584,19 @@ public static class AutoMigrationService {
             }
         } catch { }
         return count;
+    }
+
+    private static string ReadIniKey(string iniPath, string key) {
+        try {
+            if (!File.Exists(iniPath)) return "";
+            string prefix = key + ":";
+            foreach (string line in File.ReadAllLines(iniPath, Encoding.UTF8)) {
+                if (line.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) {
+                    return line.Substring(prefix.Length).Trim();
+                }
+            }
+        } catch { }
+        return "";
     }
 
     private static void UpdateIniKey(string iniPath, string key, string value) {
