@@ -9,7 +9,19 @@ Friend Module ModSecret
     '用于微软登录的 ClientId
     Public OAuthClientId As String = If(String.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("PCL_MS_CLIENT_ID")), "c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb", Environment.GetEnvironmentVariable("PCL_MS_CLIENT_ID").Trim())
     'CurseForge API Key
-    Public CurseForgeAPIKey As String = If(Environment.GetEnvironmentVariable("PCL_CURSEFORGE_API_KEY"), "")
+    Public CurseForgeAPIKey As String = ResolveCurseForgeApiKey()
+    Public Function ResolveCurseForgeApiKey() As String
+        Try
+            Dim saved As String = PCLCS.Configs.CurseForgeApiKey.Get()
+            If Not String.IsNullOrWhiteSpace(saved) Then Return saved.Trim()
+        Catch
+        End Try
+        Dim envKey As String = Environment.GetEnvironmentVariable("PCL_CURSEFORGE_API_KEY")
+        Return If(String.IsNullOrWhiteSpace(envKey), "", envKey.Trim())
+    End Function
+    Public Sub RefreshCurseForgeApiKey()
+        CurseForgeAPIKey = ResolveCurseForgeApiKey()
+    End Sub
     '用于匿名数据收集的腾讯云日志服务上报 URL，形如 https://{region}.cls.tencentcs.com/track?topic_id={topic_id}
     Public Const ClsBaseUrl As String = ""
 
@@ -34,7 +46,7 @@ Friend Module ModSecret
             End If
         End If
         If Not SimulateBrowserHeaders Then Req.Headers.Add("Referer", $"http://{VersionCode}.open.pcl2.server/")
-        If Url.Contains("api.curseforge.com") OrElse Url.Contains("forgecdn.net") Then Req.Headers.Add("x-api-key", CurseForgeAPIKey)
+        If (Url.Contains("api.curseforge.com") OrElse Url.Contains("forgecdn.net")) AndAlso Not String.IsNullOrWhiteSpace(CurseForgeAPIKey) Then Req.Headers.Add("x-api-key", CurseForgeAPIKey)
     End Sub
 
 #End Region
@@ -203,13 +215,14 @@ Friend Module ModSecret
 #Region "更新"
 
     Friend Sub UpdateCheckByButton()
-        Hint("该版本中不包含更新功能……")
+        RunInUi(Sub() PCLCS.ToolboxDialogs.ShowGitHubUpdateDialog(FrmMain, PathExe, PathTemp))
     End Sub
 
     Friend IsUpdateWaitingRestart As Boolean = False
     Public Sub UpdateRestart(TriggerRestartAndByEnd As Boolean)
     End Sub
     Public Sub UpdateReplace(ProcessId As Integer, OldFileName As String, NewFileName As String, TriggerRestart As Boolean)
+        PCLCS.GitHubUpdateService.ExecuteUpdateReplace(ProcessId, OldFileName, NewFileName, TriggerRestart)
     End Sub
 
     ''' <summary>

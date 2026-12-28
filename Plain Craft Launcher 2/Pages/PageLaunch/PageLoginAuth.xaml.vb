@@ -27,7 +27,10 @@ Public Class PageLoginAuth
     ''' 获取当前页面的登录信息。
     ''' </summary>
     Public Shared Function GetLoginData() As McLoginServer
-        Dim Server As String = If(IsNothing(McInstanceSelected), Settings.Get(Of String)("CacheAuthServerServer"), Settings.Get(Of String)("VersionServerAuthServer", Instance:=McInstanceSelected)) & "/authserver"
+        Dim RawServer As String = If(IsNothing(McInstanceSelected), Settings.Get(Of String)("CacheAuthServerServer"), Settings.Get(Of String)("VersionServerAuthServer", Instance:=McInstanceSelected))
+        If String.IsNullOrWhiteSpace(RawServer) Then RawServer = Settings.Get(Of String)("CacheAuthServerServer")
+        If String.IsNullOrWhiteSpace(RawServer) Then RawServer = PCLCS.YggdrasilConnectService.LittleSkinApiRoot
+        Dim Server As String = RawServer.TrimEnd("/"c) & "/authserver"
         If FrmLoginAuth Is Nothing Then
             Return New McLoginServer(McLoginType.Auth) With {.Token = "Auth", .BaseUrl = Server, .UserName = "", .Password = "", .Description = "Authlib-Injector", .Type = McLoginType.Auth}
         Else
@@ -38,6 +41,7 @@ Public Class PageLoginAuth
     ''' 当前页面的登录信息是否有效。
     ''' </summary>
     Public Shared Function IsVaild(LoginData As McLoginServer) As String
+        If Settings.Get(Of String)("CacheAuthAccess") <> "" Then Return ""
         If LoginData.UserName = "" Then Return "账号不能为空！"
         If LoginData.Password = "" Then Return "密码不能为空！"
         Return ""
@@ -58,7 +62,8 @@ Public Class PageLoginAuth
         If sender.SelectedIndex = -1 OrElse Not Settings.Get(Of Boolean)("LoginRemember") Then
             TextPass.Password = ""
         Else
-            TextPass.Password = Settings.Get(Of String)("LoginAuthPass").ToString.Split("¨")(sender.SelectedIndex).Trim
+            Dim parts = Settings.Get(Of String)("LoginAuthPass").ToString.Split("¨")
+            TextPass.Password = If(sender.SelectedIndex < parts.Length, parts(sender.SelectedIndex).Trim, "")
         End If
     End Sub
     Private Sub CheckBoxChange(sender As MyCheckBox, e As Object) Handles CheckRemember.Change
@@ -70,17 +75,67 @@ Public Class PageLoginAuth
         BtnLink.Content = If(ComboName.Text = "", "注册账号", "找回密码")
     End Sub
     Private Sub Btn_Click(sender As Object, e As EventArgs) Handles BtnLink.Click
+        Dim RegUrl As String = If(McInstanceSelected IsNot Nothing, Settings.Get(Of String)("VersionServerAuthRegister", Instance:=McInstanceSelected), Settings.Get(Of String)("CacheAuthServerRegister"))
+        If String.IsNullOrWhiteSpace(RegUrl) Then RegUrl = PCLCS.YggdrasilConnectService.LittleSkinRegisterUrl
         If BtnLink.Content = "注册账号" Then
-            OpenWebsite(If(McInstanceSelected IsNot Nothing, Settings.Get(Of String)("VersionServerAuthRegister", Instance:=McInstanceSelected), Settings.Get(Of String)("CacheAuthServerRegister")))
+            OpenWebsite(RegUrl)
         Else
-            Dim Website As String = If(McInstanceSelected IsNot Nothing, Settings.Get(Of String)("VersionServerAuthRegister", Instance:=McInstanceSelected), Settings.Get(Of String)("CacheAuthServerRegister"))
-            OpenWebsite(Website.Replace("/auth/register", "/auth/forgot"))
+            OpenWebsite(RegUrl.Replace("/auth/register", "/auth/forgot"))
         End If
     End Sub
     '切换注册按钮可见性
     Private Sub ReloadRegisterButton() Handles Me.Loaded
         Dim Address As String = If(McInstanceSelected IsNot Nothing, Settings.Get(Of String)("VersionServerAuthRegister", Instance:=McInstanceSelected), Settings.Get(Of String)("CacheAuthServerRegister"))
-        BtnLink.Visibility = If(String.IsNullOrEmpty(New ValidateHttp().Validate(Address)), Visibility.Visible, Visibility.Collapsed)
+        BtnLink.Visibility = If(String.IsNullOrWhiteSpace(Address) OrElse String.IsNullOrEmpty(New ValidateHttp().Validate(Address)), Visibility.Visible, Visibility.Collapsed)
+    End Sub
+
+    '一键应用 LittleSkin 预设
+    Private Sub BtnPresetLittleSkin_Click(sender As Object, e As EventArgs) Handles BtnPresetLittleSkin.Click
+        Settings.Set("CacheAuthServerServer", PCLCS.YggdrasilConnectService.LittleSkinApiRoot)
+        Settings.Set("CacheAuthServerRegister", PCLCS.YggdrasilConnectService.LittleSkinRegisterUrl)
+        Settings.Set("CacheAuthServerName", PCLCS.YggdrasilConnectService.LittleSkinName)
+        If McInstanceSelected IsNot Nothing Then
+            Settings.Set("VersionServerAuthServer", PCLCS.YggdrasilConnectService.LittleSkinApiRoot, Instance:=McInstanceSelected)
+            Settings.Set("VersionServerAuthRegister", PCLCS.YggdrasilConnectService.LittleSkinRegisterUrl, Instance:=McInstanceSelected)
+            Settings.Set("VersionServerAuthName", PCLCS.YggdrasilConnectService.LittleSkinName, Instance:=McInstanceSelected)
+        End If
+        If FrmLaunchLeft IsNot Nothing Then FrmLaunchLeft.LabTypeOne.Text = PCLCS.YggdrasilConnectService.LittleSkinName
+        BtnLink.Visibility = Visibility.Visible
+        Hint("已一键配置为 LittleSkin 官方认证服务器！", HintType.Green)
+    End Sub
+
+    'Yggdrasil Connect 浏览器免密授权登录
+    Private Async Sub BtnYggConnect_Click(sender As Object, e As EventArgs) Handles BtnYggConnect.Click
+        Dim apiRoot As String = If(McInstanceSelected IsNot Nothing, Settings.Get(Of String)("VersionServerAuthServer", Instance:=McInstanceSelected), Settings.Get(Of String)("CacheAuthServerServer"))
+        If String.IsNullOrWhiteSpace(apiRoot) Then apiRoot = Settings.Get(Of String)("CacheAuthServerServer")
+        If String.IsNullOrWhiteSpace(apiRoot) Then
+            BtnPresetLittleSkin_Click(sender, e)
+            apiRoot = PCLCS.YggdrasilConnectService.LittleSkinApiRoot
+        End If
+
+        BtnYggConnect.IsEnabled = False
+        Try
+            Dim prog = New Progress(Of String)(Sub(m) Hint(m, HintType.Blue))
+            Dim res = Await PCLCS.YggdrasilConnectService.LoginViaBrowserPkceAsync(apiRoot, prog)
+            If res.Success Then
+                Settings.Set("CacheAuthAccess", res.AccessToken)
+                Settings.Set("CacheAuthClient", res.ClientToken)
+                Settings.Set("CacheAuthUuid", res.SelectedProfileId)
+                Settings.Set("CacheAuthName", res.SelectedProfileName)
+                Settings.Set("CacheAuthUsername", res.UserDisplayEmail)
+                Settings.Set("CacheAuthPass", "")
+                Hint($"浏览器授权成功，欢迎回来：{res.SelectedProfileName}！", HintType.Green)
+                FrmLaunchLeft?.RefreshPage(False, True)
+            Else
+                Hint(res.ErrorMessage, HintType.Red)
+            End If
+        Catch ex As OperationCanceledException
+            Hint("已取消网页授权登录。", HintType.Blue)
+        Catch ex As Exception
+            Hint("网页授权登录失败：" & ex.Message, HintType.Red)
+        Finally
+            BtnYggConnect.IsEnabled = True
+        End Try
     End Sub
 
 End Class

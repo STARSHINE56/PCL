@@ -659,7 +659,8 @@ Refresh:
         End If
 LoginFinish:
         Data.Progress = 0.95
-        '保存启动记录
+        '保存启动记录（Yggdrasil Connect 免密登录无明文密码时不覆盖历史密码记录）
+        If String.IsNullOrEmpty(Input.Password) Then Return
         Dim Dict As New Dictionary(Of String, String)
         Dim Emails As New List(Of String)
         Dim Passwords As New List(Of String)
@@ -1316,6 +1317,13 @@ NextInstance:
         McLaunchLog("当前剩余内存：" & Math.Round(My.Computer.Info.AvailablePhysicalMemory / 1024 / 1024 / 1024 * 10) / 10 & "G")
         Dim TargetRam As Integer = Math.Floor(PageInstanceSetup.GetRam(McInstanceSelected) * 1024)
         Args.Add("-Xmx" & TargetRam & "m")
+        Dim XmsMode As Integer = Settings.Get(Of Integer)("LaunchRamInitialMode")
+        If XmsMode > 0 AndAlso Not Args.Any(Function(a) a.StartsWithF("-Xms")) Then
+            Dim Ratio As Double = SelectCaseRatio(XmsMode)
+            Dim InitialRam As Integer = Math.Max(256, CInt(Math.Floor(TargetRam * Ratio)))
+            Args.Add("-Xms" & InitialRam & "m")
+            McLaunchLog($"初始内存 (-Xms)：{InitialRam}m（模式 {XmsMode}）")
+        End If
 
         '获取设置的管理方式
         '0：在 Java 21+ 使用分代 ZGC，20~15 使用非分代的 ZGC，14- 使用 G1GC
@@ -1329,7 +1337,7 @@ NextInstance:
             Dim UseG1GC As Boolean = False
             If (SetupType = 0 AndAlso McLaunchJavaSelected.Version.Major < 15) OrElse
                (SetupType = 1 AndAlso McLaunchJavaSelected.Version.Major < 21) OrElse
-               (SetupType = 2 OrElse SetupType = 4) Then UseG1GC = True '检查 Java 版本，ZGC 在 Java 15+ 可用，分代 ZGC 在 Java 21+ 可用
+               (SetupType = 2 OrElse SetupType = 4 OrElse SetupType = 5) Then UseG1GC = True '检查 Java 版本，ZGC 在 Java 15+ 可用，分代 ZGC 在 Java 21+ 可用
             If Environment.OSVersion.Version.Major < 10 OrElse Environment.OSVersion.Version.Build < 17763 Then UseG1GC = True '检查系统兼容性，ZGC 需要 Windows 10 1809+
             McLaunchLog($"GC 设置：{SetupType}，选取 {If(UseG1GC, "G1GC", "ZGC")}，Java 版本：{McLaunchJavaSelected.Version.Major}")
             '移除已有的 GC 参数
@@ -1338,7 +1346,25 @@ NextInstance:
             '添加 GC 参数
             Args.Add("-XX:+UnlockExperimentalVMOptions")
             If McLaunchJavaSelected.Version.Major >= 24 Then Args.Add("-XX:+UseCompactObjectHeaders")
-            If UseG1GC AndAlso SetupType = 4 Then
+            If UseG1GC AndAlso SetupType = 5 Then
+                '大整合包 Aikar 调优 G1GC
+                Args.Add("-XX:+UseG1GC")
+                Args.Add("-XX:+ParallelRefProcEnabled")
+                Args.Add("-XX:MaxGCPauseMillis=200")
+                Args.Add("-XX:+DisableExplicitGC")
+                Args.Add("-XX:+AlwaysPreTouch")
+                Args.Add("-XX:G1NewSizePercent=30")
+                Args.Add("-XX:G1MaxNewSizePercent=40")
+                Args.Add("-XX:G1HeapRegionSize=16M")
+                Args.Add("-XX:G1ReservePercent=20")
+                Args.Add("-XX:G1HeapWastePercent=5")
+                Args.Add("-XX:G1MixedGCCountTarget=4")
+                Args.Add("-XX:InitiatingHeapOccupancyPercent=15")
+                Args.Add("-XX:G1MixedGCLiveThresholdPercent=90")
+                Args.Add("-XX:G1RSetUpdatingPauseTimePercent=5")
+                Args.Add("-XX:SurvivorRatio=32")
+                If Not ModeDebug Then Args.Add("-XX:+PerfDisableSharedMem")
+            ElseIf UseG1GC AndAlso SetupType = 4 Then
                 '优化的 G1GC
                 Args.Add("-XX:+UseG1GC")
                 Args.Add("-XX:G1NewSizePercent=20")
@@ -2223,5 +2249,16 @@ IgnoreCustomSkin:
     End Sub
 
 #End Region
+
+
+    Private Function SelectCaseRatio(mode As Integer) As Double
+        Select Case mode
+            Case 1 : Return 0.25
+            Case 2 : Return 0.5
+            Case 3 : Return 0.75
+            Case 4 : Return 1.0
+            Case Else : Return 0.0
+        End Select
+    End Function
 
 End Module

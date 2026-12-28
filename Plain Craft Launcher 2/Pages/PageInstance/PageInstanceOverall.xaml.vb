@@ -210,6 +210,25 @@ Public Class PageInstanceOverall
 
 #Region "卡片：增强管理"
 
+    Private Sub BtnEnhancedModDeps_Click() Handles BtnEnhancedModDeps.Click
+        If PageInstanceLeft.Instance Is Nothing Then Return
+        Dim inst = PageInstanceLeft.Instance
+        Dim loaderHint As String = ""
+        If (inst.Version.ModLoaders And ModLoaders.NeoForge) <> 0 Then
+            loaderHint = "NeoForge"
+        ElseIf (inst.Version.ModLoaders And ModLoaders.Forge) <> 0 Then
+            loaderHint = "Forge"
+        ElseIf (inst.Version.ModLoaders And ModLoaders.Fabric) <> 0 Then
+            loaderHint = "Fabric"
+        End If
+        ToolboxDialogs.ShowModDependencyDialog(FrmMain, inst.Name, inst.PathIndie, loaderHint)
+    End Sub
+
+    Private Sub BtnEnhancedSnapshots_Click() Handles BtnEnhancedSnapshots.Click
+        If PageInstanceLeft.Instance Is Nothing Then Return
+        ToolboxDialogs.ShowSnapshotManagerDialog(FrmMain, PageInstanceLeft.Instance.Name, PageInstanceLeft.Instance.PathIndie)
+    End Sub
+
     Private Sub BtnEnhancedWorlds_Click() Handles BtnEnhancedWorlds.Click
         If PageInstanceLeft.Instance Is Nothing Then Return
         Dim backupRoot = Path.Combine(Paths.Base, "PCL", "WorldBackups")

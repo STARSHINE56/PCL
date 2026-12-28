@@ -10,6 +10,7 @@
         <RowDefinition Height="10" />
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
     <Grid.ColumnDefinitions>
         <ColumnDefinition />
@@ -21,4 +22,8 @@
     <TextBlock Text="密码" Grid.Row="2" VerticalAlignment="Center" />
     <local:MyCheckBox x:Name="CheckRemember" Tag="LoginRemember" Height="20" Margin="-1,12,80,0" Text="记住密码" Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" />
     <local:MyTextButton Margin="0,12,2,0" x:Name="BtnLink" Content="注册账号" Grid.Row="3" HorizontalAlignment="Right" Grid.Column="1" Padding="20,0,0,0" HorizontalContentAlignment="Right" FontSize="13" VerticalContentAlignment="Center" />
+    <StackPanel Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,2,0">
+        <local:MyTextButton x:Name="BtnPresetLittleSkin" Content="LittleSkin 预设" FontSize="12" Margin="0,0,14,0" ToolTip="一键填充 LittleSkin 官方认证服务器地址（https://littleskin.cn/api/yggdrasil）" />
+        <local:MyTextButton x:Name="BtnYggConnect" Content="网页免密授权" FontSize="12" ToolTip="使用 Yggdrasil Connect (OAuth 2.0) 在浏览器中完成皮肤站授权登录，无需输入密码" />
+    </StackPanel>
 </Grid>

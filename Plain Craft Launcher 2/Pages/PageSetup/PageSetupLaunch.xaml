@@ -130,7 +130,20 @@
                         <local:MyCheckBox local:SettingService.Key="LaunchArgumentRam"
                                           Grid.Row="4" Grid.ColumnSpan="3" Text="启动游戏前进行内存优化" Height="22" x:Name="CheckArgumentRam"
                                           ToolTip="内存优化能将当前物理内存占用降低约 1/3，不仅限于 MC！&#xa;如果使用机械硬盘，这还可能会导致一小段时间的严重卡顿。&#xa;使用 --memory 参数启动 PCL 可以静默执行内存优化。" />
-                        <!--<local:MyTextBox Grid.Row="2" Grid.Column="3" Width="100" VerticalAlignment="Center" Margin="30,0,0,0" Text="2048 MB" />-->
+                    </Grid>
+                    <Grid Margin="0,8,0,2" Height="28">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="130" />
+                            <ColumnDefinition />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock VerticalAlignment="Center" Text="初始内存 (-Xms)" ToolTip="预先向系统申请的初始堆内存比例，大整合包调高可减少加载期频繁扩容 GC 卡顿" />
+                        <local:MyComboBox Grid.Column="1" local:SettingService.Key="LaunchRamInitialMode">
+                            <local:MyComboBoxItem Content="JVM 默认（按需动态扩容，省内存）" />
+                            <local:MyComboBoxItem Content="最大内存的 25%" />
+                            <local:MyComboBoxItem Content="最大内存的 50%（均衡推荐）" />
+                            <local:MyComboBoxItem Content="最大内存的 75%" />
+                            <local:MyComboBoxItem Content="与最大内存相等（100%，大整合包防加载卡顿）" />
+                        </local:MyComboBox>
                     </Grid>
                     <Grid x:Name="PanRamDisplay" Margin="0,11,2,0" SnapsToDevicePixels="True" Grid.Row="1" Grid.ColumnSpan="2" Grid.Column="1">
                         <Grid.ColumnDefinitions>
@@ -280,6 +293,7 @@
                         <local:MyComboBoxItem Content="尽量使用分代 ZGC" ToolTip="在 Java 21+ 使用分代 ZGC，20- 使用 G1GC。&#xa;ZGC 的内存占用比 G1GC 更高，不过在回收内存时不会导致卡顿。&#xa;覆盖 “Java 虚拟机参数” 设置中的 GC 相关参数。" />
                         <local:MyComboBoxItem Content="标准 G1GC" ToolTip="总是使用 G1GC，附带 Mojang 官方的优化参数。&#xa;G1GC 的内存占用比 ZGC 更低，但在回收内存时会导致突然的卡顿。&#xa;覆盖 “Java 虚拟机参数” 设置中的 GC 相关参数。" />
                         <local:MyComboBoxItem Content="调优 G1GC" local:SettingService.Value="4" ToolTip="总是使用 G1GC，附带 PCL 调优过的优化参数。&#xa;G1GC 的内存占用比 ZGC 更低，但在回收内存时会导致突然的卡顿。&#xa;覆盖 “Java 虚拟机参数” 设置中的 GC 相关参数。" />
+                        <local:MyComboBoxItem Content="大整合包 Aikar G1GC" local:SettingService.Value="5" ToolTip="针对 150+ 模组大型整合包调优的 Aikar G1GC 参数组合，显著降低高频垃圾回收掉帧。&#xa;覆盖 “Java 虚拟机参数” 设置中的 GC 相关参数。" />
                         <local:MyComboBoxItem Content="不指定（可自定义）" local:SettingService.Value="3" ToolTip="不自动添加 GC 参数。&#xa;仅当选择此项时，你可以在 “Java 虚拟机参数” 设置中手动添加 GC 参数。" />
                     </local:MyComboBox>
                     <StackPanel Margin="0,12,0,4" Grid.Row="10" Grid.ColumnSpan="2" HorizontalAlignment="Left">

@@ -3,6 +3,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Net.Http;
+using System.Security.Cryptography;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Diagnostics;
 using System.Text;
 using Microsoft.Win32;
@@ -146,66 +150,193 @@ public static class LauncherImporterService {
         return targetDir;
     }
 
+    private static readonly HttpClient MrpackHttp = CreateMrpackClient();
+
+    private static HttpClient CreateMrpackClient() {
+        var c = new HttpClient { Timeout = TimeSpan.FromSeconds(45) };
+        c.DefaultRequestHeaders.UserAgent.ParseAdd("PCL2-Enhanced/1.1.0 (+https://github.com/STARSHINE56/PCL)");
+        return c;
+    }
+
+    public static (string TargetDir, string Summary) ImportMrpackFile(string mrpackPath, string mcFolder) =>
+        ImportMrpackFileAsync(mrpackPath, mcFolder, downloadRemoteMods: true).GetAwaiter().GetResult();
+
     /// <summary>
-    /// 导入 Modrinth .mrpack 整合包的 overrides 内容并生成 PCL 实例目录。
+    /// 导入 Modrinth .mrpack 整合包：解压 overrides + 并发拉取 modrinth.index.json 全部远程模组/资源（自动 MCIM 镜像兜底 + SHA1 校验）。
     /// </summary>
-    public static (string TargetDir, string Summary) ImportMrpackFile(string mrpackPath, string mcFolder) {
+    public static async Task<(string TargetDir, string Summary)> ImportMrpackFileAsync(
+        string mrpackPath,
+        string mcFolder,
+        bool downloadRemoteMods = true,
+        IProgress<string>? progress = null,
+        CancellationToken ct = default) {
+
         if (!File.Exists(mrpackPath)) throw new FileNotFoundException("找不到 .mrpack 文件", mrpackPath);
         string packName = Path.GetFileNameWithoutExtension(mrpackPath);
         string mcVer = "";
         string loader = "";
-        int remoteFiles = 0;
+        string loaderVer = "";
+        var remoteEntries = new List<(string RelPath, List<string> Downloads, string Sha1)>();
 
-        using var archive = ZipFile.OpenRead(mrpackPath);
-        var idxEntry = archive.GetEntry("modrinth.index.json");
-        if (idxEntry is not null) {
-            using var sr = new StreamReader(idxEntry.Open(), Encoding.UTF8);
-            var obj = JObject.Parse(sr.ReadToEnd());
-            if (!string.IsNullOrWhiteSpace(obj["name"]?.Value<string>())) {
-                packName = obj["name"]!.Value<string>()!;
+        using (var archive = ZipFile.OpenRead(mrpackPath)) {
+            var idxEntry = archive.GetEntry("modrinth.index.json");
+            if (idxEntry is not null) {
+                using var sr = new StreamReader(idxEntry.Open(), Encoding.UTF8);
+                var obj = JObject.Parse(sr.ReadToEnd());
+                if (!string.IsNullOrWhiteSpace(obj["name"]?.Value<string>())) {
+                    packName = obj["name"]!.Value<string>()!;
+                }
+                if (obj["dependencies"] is JObject deps) {
+                    mcVer = deps["minecraft"]?.Value<string>() ?? "";
+                    if (deps["fabric-loader"] is not null) { loader = "Fabric"; loaderVer = deps["fabric-loader"]!.ToString(); }
+                    else if (deps["neoforge"] is not null) { loader = "NeoForge"; loaderVer = deps["neoforge"]!.ToString(); }
+                    else if (deps["forge"] is not null) { loader = "Forge"; loaderVer = deps["forge"]!.ToString(); }
+                    else if (deps["quilt-loader"] is not null) { loader = "Quilt"; loaderVer = deps["quilt-loader"]!.ToString(); }
+                }
+                if (obj["files"] is JArray filesArr) {
+                    foreach (var f in filesArr.OfType<JObject>()) {
+                        string? clientEnv = f["env"]?["client"]?.Value<string>();
+                        if (string.Equals(clientEnv, "unsupported", StringComparison.OrdinalIgnoreCase)) continue;
+                        string relPath = f["path"]?.Value<string>() ?? "";
+                        if (string.IsNullOrWhiteSpace(relPath)) continue;
+                        string sha1 = f["hashes"]?["sha1"]?.Value<string>() ?? "";
+                        var urls = (f["downloads"] as JArray)?.Select(u => u.Value<string>() ?? "").Where(u => !string.IsNullOrWhiteSpace(u)).ToList()
+                                   ?? new List<string>();
+                        if (urls.Count > 0) {
+                            remoteEntries.Add((relPath, urls, sha1));
+                        }
+                    }
+                }
             }
-            var deps = obj["dependencies"] as JObject;
-            if (deps is not null) {
-                mcVer = deps["minecraft"]?.Value<string>() ?? "";
-                if (deps["fabric-loader"] is not null) loader = "Fabric";
-                else if (deps["neoforge"] is not null) loader = "NeoForge";
-                else if (deps["forge"] is not null) loader = "Forge";
-                else if (deps["quilt-loader"] is not null) loader = "Quilt";
+
+            string safeName = Regex.Replace(packName, @"[\\/:*?""<>|]", "_");
+            string targetDir = EnsureUniqueDir(Path.Combine(mcFolder, "versions", safeName));
+            Directory.CreateDirectory(targetDir);
+            string targetRootFull = Path.GetFullPath(targetDir.TrimEnd('\\', '/') + Path.DirectorySeparatorChar);
+
+            progress?.Report($"正在解压整合包本地覆盖文件（overrides）至 {Path.GetFileName(targetDir)}……");
+            foreach (var entry in archive.Entries) {
+                if (string.IsNullOrEmpty(entry.Name)) continue;
+                string rel = entry.FullName.Replace('\\', '/');
+                string? destRel = null;
+                if (rel.StartsWith("overrides/", StringComparison.OrdinalIgnoreCase)) {
+                    destRel = rel.Substring("overrides/".Length);
+                } else if (rel.StartsWith("client-overrides/", StringComparison.OrdinalIgnoreCase)) {
+                    destRel = rel.Substring("client-overrides/".Length);
+                }
+                if (string.IsNullOrWhiteSpace(destRel)) continue;
+
+                string destPath = Path.GetFullPath(Path.Combine(targetDir, destRel.Replace('/', Path.DirectorySeparatorChar)));
+                if (!destPath.StartsWith(targetRootFull, StringComparison.OrdinalIgnoreCase)) continue;
+                Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
+                entry.ExtractToFile(destPath, overwrite: true);
             }
-            remoteFiles = (obj["files"] as JArray)?.Count ?? 0;
+
+            int downloadedOk = 0;
+            var failedFiles = new ConcurrentBag<string>();
+
+            if (downloadRemoteMods && remoteEntries.Count > 0) {
+                int total = remoteEntries.Count;
+                int finished = 0;
+                using var sem = new SemaphoreSlim(6);
+                var tasks = remoteEntries.Select(async item => {
+                    await sem.WaitAsync(ct).ConfigureAwait(false);
+                    try {
+                        string destPath = Path.GetFullPath(Path.Combine(targetDir, item.RelPath.Replace('/', Path.DirectorySeparatorChar)));
+                        if (!destPath.StartsWith(targetRootFull, StringComparison.OrdinalIgnoreCase)) return;
+
+                        bool ok = await DownloadSingleMrpackAssetAsync(item.Downloads, destPath, item.Sha1, ct).ConfigureAwait(false);
+                        int cur = Interlocked.Increment(ref finished);
+                        if (ok) {
+                            Interlocked.Increment(ref downloadedOk);
+                        } else {
+                            failedFiles.Add(Path.GetFileName(destPath));
+                        }
+                        progress?.Report($"正在并发拉取远程模组与资源：{cur} / {total}（{Path.GetFileName(destPath)}）");
+                    } finally {
+                        sem.Release();
+                    }
+                }).ToList();
+
+                await Task.WhenAll(tasks).ConfigureAwait(false);
+            }
+
+            string pclDir = Path.Combine(targetDir, "PCL");
+            Directory.CreateDirectory(pclDir);
+            File.WriteAllText(
+                Path.Combine(pclDir, "Setup.ini"),
+                $"VersionArgumentIndieV2:1\r\nCustomInfo:从 .mrpack 导入（{mcVer} {loader} {loaderVer}）\r\n",
+                new UTF8Encoding(false));
+
+            var sb = new StringBuilder();
+            sb.AppendLine($"已成功导入 .mrpack 整合包至：{targetDir}");
+            if (!string.IsNullOrEmpty(mcVer)) {
+                sb.AppendLine($"目标核心：Minecraft {mcVer} {loader} {loaderVer}".TrimEnd());
+            }
+            if (remoteEntries.Count > 0) {
+                sb.AppendLine($"远程模组/资源下载：成功 {downloadedOk} / {remoteEntries.Count} 个（已通过 SHA1 校验）");
+                if (!failedFiles.IsEmpty) {
+                    sb.AppendLine($"下载失败（{failedFiles.Count} 个）：{string.Join("、", failedFiles.Take(8))}");
+                }
+            }
+            sb.AppendLine("提示：若该实例尚未安装底层启动核心 json，可在 PCL「下载 → 安装新版本」中选择同名目录补全对应 MC 与加载器核心。");
+            return (targetDir, sb.ToString().TrimEnd());
+        }
+    }
+
+    private static async Task<bool> DownloadSingleMrpackAssetAsync(List<string> rawUrls, string destPath, string expectedSha1, CancellationToken ct) {
+        if (File.Exists(destPath) && !string.IsNullOrEmpty(expectedSha1) && VerifyFileSha1(destPath, expectedSha1)) {
+            return true;
         }
 
-        string safeName = Regex.Replace(packName, @"[\\/:*?""<>|]", "_");
-        string targetDir = EnsureUniqueDir(Path.Combine(mcFolder, "versions", safeName));
-        Directory.CreateDirectory(targetDir);
-
-        foreach (var entry in archive.Entries) {
-            if (string.IsNullOrEmpty(entry.Name)) continue;
-            string rel = entry.FullName.Replace('\\', '/');
-            string? destRel = null;
-            if (rel.StartsWith("overrides/", StringComparison.OrdinalIgnoreCase)) {
-                destRel = rel.Substring("overrides/".Length);
-            } else if (rel.StartsWith("client-overrides/", StringComparison.OrdinalIgnoreCase)) {
-                destRel = rel.Substring("client-overrides/".Length);
+        var candidates = new List<string>();
+        foreach (string u in rawUrls) {
+            string mirror = u.Replace("cdn.modrinth.com", "mod.mcimirror.top")
+                             .Replace("edge.forgecdn.net", "mod.mcimirror.top")
+                             .Replace("mediafilez.forgecdn.net", "mod.mcimirror.top");
+            if (!string.Equals(mirror, u, StringComparison.OrdinalIgnoreCase)) {
+                candidates.Add(mirror);
             }
-            if (string.IsNullOrWhiteSpace(destRel)) continue;
-
-            string destPath = Path.Combine(targetDir, destRel.Replace('/', Path.DirectorySeparatorChar));
-            Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
-            entry.ExtractToFile(destPath, overwrite: true);
+            candidates.Add(u);
         }
 
-        string pclDir = Path.Combine(targetDir, "PCL");
-        Directory.CreateDirectory(pclDir);
-        File.WriteAllText(
-            Path.Combine(pclDir, "Setup.ini"),
-            $"VersionArgumentIndieV2:1\r\nCustomInfo:从 .mrpack 导入（{mcVer} {loader}）\r\n",
-            new UTF8Encoding(false));
+        Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
+        string tempPath = destPath + ".downloading";
 
-        string summary = $"已解压 .mrpack 覆盖文件至：{targetDir}" +
-                         (string.IsNullOrEmpty(mcVer) ? "" : $"\n目标核心：Minecraft {mcVer} {loader}") +
-                         (remoteFiles > 0 ? $"\n提示：该整合包清单包含 {remoteFiles} 个远程模组，若需自动拉取完整核心请在 PCL 下载页补全对应 MC 与加载器版本。" : "");
-        return (targetDir, summary);
+        foreach (string url in candidates.Distinct(StringComparer.OrdinalIgnoreCase)) {
+            try {
+                using var resp = await MrpackHttp.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+                if (!resp.IsSuccessStatusCode) continue;
+                using (var src = await resp.Content.ReadAsStreamAsync().ConfigureAwait(false))
+                using (var dst = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None, 32768, true)) {
+                    await src.CopyToAsync(dst, 32768, ct).ConfigureAwait(false);
+                }
+                if (!string.IsNullOrEmpty(expectedSha1) && !VerifyFileSha1(tempPath, expectedSha1)) {
+                    File.Delete(tempPath);
+                    continue;
+                }
+                if (File.Exists(destPath)) File.Delete(destPath);
+                File.Move(tempPath, destPath);
+                return true;
+            } catch (OperationCanceledException) {
+                try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { }
+                throw;
+            } catch {
+                try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { }
+            }
+        }
+        return false;
+    }
+
+    private static bool VerifyFileSha1(string filePath, string expectedHex) {
+        try {
+            using var sha = SHA1.Create();
+            using var fs = File.OpenRead(filePath);
+            string actual = BitConverter.ToString(sha.ComputeHash(fs)).Replace("-", "");
+            return string.Equals(actual, expectedHex.Trim(), StringComparison.OrdinalIgnoreCase);
+        } catch {
+            return false;
+        }
     }
 
     /// <summary>
@@ -236,7 +367,7 @@ public static class LauncherImporterService {
         foreach (string f in files) {
             string s = Path.Combine(srcPclDir, f);
             if (File.Exists(s)) {
-                File.Copy(s, Path.Combine(destPclDir, f), overwrite: true);
+                CopyFileIncremental(s, Path.Combine(destPclDir, f));
                 copiedFiles++;
             }
         }
@@ -449,11 +580,24 @@ public static class LauncherImporterService {
         });
     }
 
+    private static void CopyFileIncremental(string srcFile, string destFile) {
+        if (File.Exists(destFile)) {
+            var s = new FileInfo(srcFile);
+            var d = new FileInfo(destFile);
+            if (s.Length == d.Length && Math.Abs((s.LastWriteTimeUtc - d.LastWriteTimeUtc).TotalSeconds) <= 2.0) {
+                return;
+            }
+        }
+        Directory.CreateDirectory(Path.GetDirectoryName(destFile)!);
+        File.Copy(srcFile, destFile, overwrite: true);
+        try { File.SetLastWriteTimeUtc(destFile, File.GetLastWriteTimeUtc(srcFile)); } catch { }
+    }
+
     private static void CopyDirectoryRecursive(string sourceDir, string destDir) {
         Directory.CreateDirectory(destDir);
         foreach (string file in Directory.EnumerateFiles(sourceDir)) {
             string destFile = Path.Combine(destDir, Path.GetFileName(file));
-            File.Copy(file, destFile, overwrite: true);
+            CopyFileIncremental(file, destFile);
         }
         foreach (string dir in Directory.EnumerateDirectories(sourceDir)) {
             CopyDirectoryRecursive(dir, Path.Combine(destDir, Path.GetFileName(dir)));

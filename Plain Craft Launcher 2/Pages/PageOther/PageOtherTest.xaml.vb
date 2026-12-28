@@ -11,9 +11,10 @@ Public Class PageOtherTest
         CheckSyncServers.Checked = Configs.SyncServersEnabled.Get()
         CheckSyncOptions.Checked = Configs.SyncOptionsEnabled.Get()
         TextSyncKeys.Text = Configs.SyncOptionsKeys.Get()
+        TextCfApiKey.Text = Configs.CurseForgeApiKey.Get()
     End Sub
 
-#Region "多启动器实例导入与原版 PCL 互通"
+#Region "快捷中心：多启动器导入、当前实例冲突预检、快照管理与 GitHub 更新"
 
     Private Sub BtnLauncherImport_Click(sender As Object, e As EventArgs) Handles BtnLauncherImport.Click
         If String.IsNullOrWhiteSpace(McFolderSelected) OrElse Not Directory.Exists(McFolderSelected) Then
@@ -24,6 +25,34 @@ Public Class PageOtherTest
             LoaderFolderRun(McInstanceListLoader, McFolderSelected, LoaderFolderRunType.ForceRun, MaxDepth:=1, ExtraPath:="versions\")
             Hint("已刷新版本列表！", HintType.Green)
         End If
+    End Sub
+
+    Private Sub BtnQuickModDeps_Click(sender As Object, e As EventArgs) Handles BtnQuickModDeps.Click
+        If McInstanceSelected Is Nothing Then
+            Hint("请先在主界面选择一个 Minecraft 实例！", HintType.Red)
+            Return
+        End If
+        Dim loaderHint As String = ""
+        If (McInstanceSelected.Version.ModLoaders And ModLoaders.NeoForge) <> 0 Then
+            loaderHint = "NeoForge"
+        ElseIf (McInstanceSelected.Version.ModLoaders And ModLoaders.Forge) <> 0 Then
+            loaderHint = "Forge"
+        ElseIf (McInstanceSelected.Version.ModLoaders And ModLoaders.Fabric) <> 0 Then
+            loaderHint = "Fabric"
+        End If
+        ToolboxDialogs.ShowModDependencyDialog(FrmMain, McInstanceSelected.Name, McInstanceSelected.PathIndie, loaderHint)
+    End Sub
+
+    Private Sub BtnQuickSnapshots_Click(sender As Object, e As EventArgs) Handles BtnQuickSnapshots.Click
+        If McInstanceSelected Is Nothing Then
+            Hint("请先在主界面选择一个 Minecraft 实例！", HintType.Red)
+            Return
+        End If
+        ToolboxDialogs.ShowSnapshotManagerDialog(FrmMain, McInstanceSelected.Name, McInstanceSelected.PathIndie)
+    End Sub
+
+    Private Sub BtnCheckGithubUpdate_Click(sender As Object, e As EventArgs) Handles BtnCheckGithubUpdate.Click
+        UpdateCheckByButton()
     End Sub
 
 #End Region
@@ -90,7 +119,18 @@ Public Class PageOtherTest
 
 #End Region
 
-#Region "下载源测速优选与 CurseForge 手动兜底"
+#Region "下载源测速、CurseForge 密钥配置与手动导包"
+
+    Private Sub BtnCfKeySave_Click(sender As Object, e As EventArgs) Handles BtnCfKeySave.Click
+        Dim key As String = If(TextCfApiKey.Text, "").Trim()
+        Configs.CurseForgeApiKey.Set(key)
+        RefreshCurseForgeApiKey()
+        If String.IsNullOrEmpty(key) Then
+            Hint("已清空自定义密钥，CurseForge 请求将自动优先走 MCIM 镜像源！", HintType.Green)
+        Else
+            Hint("CurseForge API Key 已保存并立即生效！", HintType.Green)
+        End If
+    End Sub
 
     Private Async Sub BtnMirrorProbe_Click(sender As Object, e As EventArgs) Handles BtnMirrorProbe.Click
         BtnMirrorProbe.IsEnabled = False
@@ -242,10 +282,10 @@ Public Class PageOtherTest
         MemoryOptimize(ShowHint)
     End Sub
     Public Shared Function GetRandomCave() As String
-        Return "你可以在「更多 → 百宝箱」配置 AI 崩溃分析与跨实例同步。"
+        Return "你可以在「更多 → 百宝箱」配置 AI 崩溃分析、大整合包冲突预检与配置快照。"
     End Function
     Public Shared Function GetRandomHint() As String
-        Return "在版本总览页可直接管理存档备份、数据包、截图库与 Mod 升级兼容预检。"
+        Return "在版本总览页可直接运行 Mod 依赖与冲突预检、创建轻量快照或管理存档与截图。"
     End Function
     Public Shared Function GetRandomPresetHint() As String
         Return GetRandomHint()

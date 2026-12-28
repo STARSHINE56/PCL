@@ -69,12 +69,23 @@
                     <local:MyButton x:Name="BtnFolderScreen" Text="截图文件夹" MinWidth="140" Padding="13,0" Margin="0,13,20,0" Height="35" />
                 </WrapPanel>
             </local:MyCard>
-            <local:MyCard Margin="0,0,0,15" Title="增强管理" x:Name="PanEnhanced">
-                <WrapPanel Margin="25,30,25,20">
-                    <local:MyButton x:Name="BtnEnhancedWorlds" Text="存档与数据包" MinWidth="140" Padding="13,0" Margin="0,13,20,0" Height="35" ToolTip="查看存档元数据、复制种子、一键备份/恢复以及开关数据包" />
-                    <local:MyButton x:Name="BtnEnhancedScreenshots" Text="截图库管理" MinWidth="140" Padding="13,0" Margin="0,13,20,0" Height="35" ToolTip="缩略图浏览当前实例截图，支持一键复制到剪贴板或清理" />
-                    <local:MyButton x:Name="BtnEnhancedModUpgrade" Text="Mod 升级预检" MinWidth="140" Padding="13,0" Margin="0,13,20,0" Height="35" ToolTip="基于 Modrinth 哈希检测跨版本升级兼容性，一键升级或禁用不兼容 Mod" />
-                </WrapPanel>
+            <local:MyCard Margin="0,0,0,15" Title="增强诊断与实例管理" x:Name="PanEnhanced">
+                <StackPanel Margin="25,38,25,18">
+                    <TextBlock Text="针对大型整合包与日常游玩提供秒级模组冲突预检、轻量配置快照回滚、存档种子/数据包管理与截图画廊。"
+                               Foreground="{DynamicResource ColorBrush2}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                    <WrapPanel>
+                        <local:MyButton x:Name="BtnEnhancedModDeps" Text="Mod 依赖与冲突预检" MinWidth="165" Padding="13,0" Margin="0,10,16,0" Height="35" ColorType="Highlight"
+                                        ToolTip="并行解析模组清单及内嵌 Jar-in-Jar 依赖，启动前定位缺失前置、重复安装与冲突" />
+                        <local:MyButton x:Name="BtnEnhancedSnapshots" Text="配置快照与模组清单" MinWidth="165" Padding="13,0" Margin="0,10,16,0" Height="35" ColorType="Highlight"
+                                        ToolTip="秒级备份 config / kubejs / options.txt 与模组启用状态，改崩一键回滚，并支持导出 Markdown 模组清单" />
+                        <local:MyButton x:Name="BtnEnhancedWorlds" Text="存档与数据包" MinWidth="140" Padding="13,0" Margin="0,10,16,0" Height="35"
+                                        ToolTip="查看存档元数据、复制种子、一键备份/恢复以及开关数据包" />
+                        <local:MyButton x:Name="BtnEnhancedScreenshots" Text="截图画廊" MinWidth="130" Padding="13,0" Margin="0,10,16,0" Height="35"
+                                        ToolTip="缩略图浏览当前实例截图，支持一键复制高清原图到剪贴板或清理" />
+                        <local:MyButton x:Name="BtnEnhancedModUpgrade" Text="Mod 跨版升级预检" MinWidth="155" Padding="13,0" Margin="0,10,0,0" Height="35"
+                                        ToolTip="基于 Modrinth 哈希检测跨版本升级兼容性，一键升级或禁用不兼容 Mod" />
+                    </WrapPanel>
+                </StackPanel>
             </local:MyCard>
             <local:MyCard Margin="0,0,0,15" Title="高级管理" x:Name="PanManage">
                 <StackPanel Margin="25,40,25,15">

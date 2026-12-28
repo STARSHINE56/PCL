@@ -552,10 +552,23 @@ public static class AutoMigrationService {
         }
     }
 
+    private static bool IsUnchangedFile(string src, string dest) {
+        try {
+            if (!File.Exists(dest)) return false;
+            var s = new FileInfo(src);
+            var d = new FileInfo(dest);
+            return s.Length == d.Length && Math.Abs((s.LastWriteTimeUtc - d.LastWriteTimeUtc).TotalSeconds) <= 2.0;
+        } catch {
+            return false;
+        }
+    }
+
     private static void TryCopyFile(string src, string dest) {
         try {
+            if (IsUnchangedFile(src, dest)) return;
             Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
             File.Copy(src, dest, overwrite: true);
+            File.SetLastWriteTimeUtc(dest, File.GetLastWriteTimeUtc(src));
         } catch { }
     }
 
