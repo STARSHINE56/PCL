@@ -349,7 +349,7 @@ Public Class Settings
                         Logger.Warn(ex, $"解密设置失败：{Key}")
                         GotValue = Entry.DefaultValue
                         Entry.Set(Entry.DefaultValue, Instance)
-                        Entry.Save(Instance)
+                        If Entry.Source <> Sources.Registry Then Entry.Save(Instance)
                     End Try
                 End If
             End If

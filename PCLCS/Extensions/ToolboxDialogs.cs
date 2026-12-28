@@ -432,11 +432,15 @@ public static class ToolboxDialogs {
         var btnAutoScan = MakeBtn("自动扫描本机启动器");
         var btnPickFolder = MakeBtn("手动选择外部实例目录 (HMCL/MultiMC)");
         var btnImportMrpack = MakeBtn("导入 .mrpack 整合包");
-        var btnSyncOfficial = MakeBtn("同步原版 PCL 目录配置");
+        var btnSyncOfficial = MakeBtn("同步原版 PCL 目录");
+        var btnInteropStatus = MakeBtn("检查原版互通状态");
+        var btnBackupReg = MakeBtn("备份 PCL 注册表 (.reg)");
         top.Children.Add(btnAutoScan);
         top.Children.Add(btnPickFolder);
         top.Children.Add(btnImportMrpack);
         top.Children.Add(btnSyncOfficial);
+        top.Children.Add(btnInteropStatus);
+        top.Children.Add(btnBackupReg);
         DockPanel.SetDock(top, Dock.Top);
         root.Children.Add(top);
 
@@ -523,6 +527,26 @@ public static class ToolboxDialogs {
         };
 
         btnSyncOfficial.Click += (_, _) => {
+            string? detected = LauncherImporterService.AutoDetectOfficialPclDir(currentBaseDir);
+            if (detected is not null) {
+                var res = MessageBox.Show(
+                    win,
+                    $"已自动检测到原版 PCL 数据目录：\n{detected}\n\n是否立即将其中的 Setup.ini、Custom.xaml、Pictures、Musics 等同步到当前启动器目录？\n（选「否」可手动选择其它原版 PCL 目录）",
+                    "自动发现原版 PCL 数据目录",
+                    MessageBoxButton.YesNoCancel,
+                    MessageBoxImage.Question);
+                if (res == MessageBoxResult.Cancel) return;
+                if (res == MessageBoxResult.Yes) {
+                    try {
+                        string msg = LauncherImporterService.ImportOfficialPclFolderData(detected, currentBaseDir);
+                        status.Text = msg;
+                        MessageBox.Show(win, msg, "原版 PCL 数据互通", MessageBoxButton.OK, MessageBoxImage.Information);
+                    } catch (Exception ex) {
+                        MessageBox.Show(win, $"同步失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                    }
+                    return;
+                }
+            }
             var dlg = new OpenFileDialog {
                 Title = "选择原版 Plain Craft Launcher 2.exe（用于复制其同目录 PCL 配置/背景/音乐）",
                 Filter = "原版 PCL 可执行文件 (*.exe)|*.exe|所有文件 (*.*)|*.*"
@@ -534,6 +558,28 @@ public static class ToolboxDialogs {
                     MessageBox.Show(win, msg, "原版 PCL 数据互通", MessageBoxButton.OK, MessageBoxImage.Information);
                 } catch (Exception ex) {
                     MessageBox.Show(win, $"同步失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+            }
+        };
+
+        btnInteropStatus.Click += (_, _) => {
+            string report = LauncherImporterService.GetOfficialPclInteropSummary(currentBaseDir);
+            ShowTextReportDialog(win, "原版 PCL 三大位置互通状态", report);
+        };
+
+        btnBackupReg.Click += (_, _) => {
+            var dlg = new SaveFileDialog {
+                Title = "导出原版 PCL 注册表备份（HKCU\\Software\\PCL）",
+                Filter = "注册表文件 (*.reg)|*.reg",
+                FileName = $"PCL_Registry_Backup_{DateTime.Now:yyyyMMdd_HHmmss}.reg"
+            };
+            if (dlg.ShowDialog(win) == true) {
+                try {
+                    string path = LauncherImporterService.ExportOfficialPclRegistryBackup(dlg.FileName);
+                    status.Text = $"已备份注册表至：{path}";
+                    MessageBox.Show(win, $"已成功导出 HKCU\\Software\\PCL 备份至：\n{path}", "注册表备份完成", MessageBoxButton.OK, MessageBoxImage.Information);
+                } catch (Exception ex) {
+                    MessageBox.Show(win, $"备份失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
                 }
             }
         };

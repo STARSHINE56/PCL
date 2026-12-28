@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Diagnostics;
 using System.Text;
+using Microsoft.Win32;
 using Newtonsoft.Json.Linq;
 
 namespace PCLCS;
@@ -247,7 +249,127 @@ public static class LauncherImporterService {
             }
         }
 
-        return $"已从原版 PCL 同步 {copiedFiles} 项本地配置/资源到当前目录，重启启动器后即可完全一致！";
+        return $"已从原版 PCL（{srcPclDir}）同步 {copiedFiles} 项本地配置/资源到当前目录，重启启动器后即可完全一致！";
+    }
+
+    /// <summary>
+    /// 自动探测本机原版 PCL 的数据目录（优先根据注册表 LaunchFolders 所在盘符及常见路径探测，如 D:\PCL）。
+    /// </summary>
+    public static string? AutoDetectOfficialPclDir(string currentBaseDir) {
+        var candidates = new List<string>();
+        try {
+            string? launchFolders = Registry.GetValue(@"HKEY_CURRENT_USER\Software\PCL", "LaunchFolders", "") as string;
+            if (!string.IsNullOrWhiteSpace(launchFolders)) {
+                foreach (string entry in launchFolders!.Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries)) {
+                    int idx = entry.IndexOf('>');
+                    string folderPath = idx >= 0 ? entry.Substring(idx + 1).Trim() : entry.Trim();
+                    string? root = Path.GetPathRoot(folderPath);
+                    if (!string.IsNullOrWhiteSpace(root)) {
+                        candidates.Add(Path.Combine(root!, "PCL"));
+                    }
+                    string? parent = Directory.GetParent(folderPath.TrimEnd('\\', '/'))?.FullName;
+                    if (!string.IsNullOrWhiteSpace(parent)) {
+                        candidates.Add(Path.Combine(parent!, "PCL"));
+                    }
+                }
+            }
+        } catch { }
+
+        candidates.Add(@"D:\PCL");
+        candidates.Add(@"C:\PCL");
+
+        string currentPcl = Path.GetFullPath(Path.Combine(currentBaseDir, "PCL")).TrimEnd('\\');
+        foreach (string c in candidates.Distinct(StringComparer.OrdinalIgnoreCase)) {
+            try {
+                if (!Directory.Exists(c)) continue;
+                string full = Path.GetFullPath(c).TrimEnd('\\');
+                if (File.Exists(Path.Combine(full, "Setup.ini")) ||
+                    Directory.Exists(Path.Combine(full, "Pictures")) ||
+                    Directory.Exists(Path.Combine(full, "Musics"))) {
+                    if (!string.Equals(full, currentPcl, StringComparison.OrdinalIgnoreCase)) {
+                        return full;
+                    }
+                }
+            } catch { }
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// 检查与原版 PCL 三大位置（启动器 PCL 目录、HKCU\Software\PCL 注册表、LaunchFolders 游戏目录）的实时互通状态。
+    /// </summary>
+    public static string GetOfficialPclInteropSummary(string currentBaseDir) {
+        var sb = new StringBuilder();
+        string curPcl = Path.Combine(currentBaseDir, "PCL");
+        string? detectedPcl = AutoDetectOfficialPclDir(currentBaseDir);
+
+        sb.AppendLine("【1. 启动器目录（PCL 文件夹）】");
+        sb.AppendLine($"- 当前启动器目录：{currentBaseDir}");
+        sb.AppendLine($"- 当前 PCL 数据目录：{curPcl}（{(Directory.Exists(curPcl) ? "已存在" : "未创建")}）");
+        if (detectedPcl is not null) {
+            sb.AppendLine($"- 检测到原版 PCL 目录：{detectedPcl}（可一键同步 Setup.ini / Musics / Pictures / Custom.xaml）");
+        } else {
+            sb.AppendLine("- 原版 PCL 目录：当前目录即共享目录或未在其它盘根目录发现额外 PCL 目录");
+        }
+
+        sb.AppendLine();
+        sb.AppendLine(@"【2. 注册表与账号（HKCU\Software\PCL）】");
+        try {
+            string? regId = Registry.GetValue(@"HKEY_CURRENT_USER\Software\PCL", "Identify", "") as string;
+            string? loginType = Registry.GetValue(@"HKEY_CURRENT_USER\Software\PCL", "LoginType", "")?.ToString();
+            bool hasMs = !string.IsNullOrWhiteSpace(Registry.GetValue(@"HKEY_CURRENT_USER\Software\PCL", "LoginMsJson", "") as string) ||
+                         !string.IsNullOrWhiteSpace(Registry.GetValue(@"HKEY_CURRENT_USER\Software\PCL", "CacheMsV2Name", "") as string);
+            bool hasAuth = !string.IsNullOrWhiteSpace(Registry.GetValue(@"HKEY_CURRENT_USER\Software\PCL", "CacheAuthName", "") as string);
+            sb.AppendLine(@"- 注册表路径：HKEY_CURRENT_USER\Software\PCL（已实时共享）");
+            sb.AppendLine($"- 加密密钥 Identify：{(string.IsNullOrWhiteSpace(regId) ? "未检测到（将使用默认值）" : "已对齐原版 PCL 密钥，账号可直接解密互通")}");
+            sb.AppendLine($"- 账号状态：登录模式={loginType ?? "未设置"}，微软账号={(hasMs ? "已存在" : "无")}，第三方外置账号={(hasAuth ? "已存在" : "无")}");
+        } catch (Exception ex) {
+            sb.AppendLine($"- 读取注册表失败：{ex.Message}");
+        }
+
+        sb.AppendLine();
+        sb.AppendLine("【3. Minecraft 游戏目录（LaunchFolders）】");
+        try {
+            string? launchFolders = Registry.GetValue(@"HKEY_CURRENT_USER\Software\PCL", "LaunchFolders", "") as string;
+            if (string.IsNullOrWhiteSpace(launchFolders)) {
+                sb.AppendLine("- 尚未在注册表登记额外游戏目录");
+            } else {
+                foreach (string entry in launchFolders!.Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries)) {
+                    int idx = entry.IndexOf('>');
+                    string label = idx >= 0 ? entry.Substring(0, idx) : "目录";
+                    string path = idx >= 0 ? entry.Substring(idx + 1) : entry;
+                    bool exists = Directory.Exists(path);
+                    bool hasIni = exists && File.Exists(Path.Combine(path, "PCL.ini"));
+                    sb.AppendLine($"- {label}：{path}（{(exists ? "正常" : "目录不存在")}{(hasIni ? "，含 PCL.ini" : "")}）");
+                }
+            }
+        } catch (Exception ex) {
+            sb.AppendLine($"- 读取游戏目录失败：{ex.Message}");
+        }
+
+        return sb.ToString().TrimEnd();
+    }
+
+    /// <summary>
+    /// 使用系统 reg.exe 一键导出 HKCU\Software\PCL 注册表备份。
+    /// </summary>
+    public static string ExportOfficialPclRegistryBackup(string outputRegPath) {
+        Directory.CreateDirectory(Path.GetDirectoryName(outputRegPath)!);
+        var psi = new ProcessStartInfo {
+            FileName = "reg.exe",
+            Arguments = $@"export ""HKCU\Software\PCL"" ""{outputRegPath}"" /y",
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        using var proc = Process.Start(psi) ?? throw new InvalidOperationException("无法启动 reg.exe");
+        string stderr = proc.StandardError.ReadToEnd();
+        proc.WaitForExit(15000);
+        if (proc.ExitCode != 0) {
+            throw new InvalidOperationException(string.IsNullOrWhiteSpace(stderr) ? $"reg export 退出码 {proc.ExitCode}" : stderr.Trim());
+        }
+        return outputRegPath;
     }
 
     private static void ScanProfileSubfolders(string profilesDir, string launcherType, List<ExternalInstance> found) {

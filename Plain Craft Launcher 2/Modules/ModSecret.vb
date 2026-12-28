@@ -252,6 +252,11 @@ Friend Module ModSecret
     ''' 获取设备识别码。
     ''' </summary>
     Friend Function GetIdentify() As String
+        Try
+            Dim RegId As String = CStr(RegistryUtils.TryRead($"HKEY_CURRENT_USER\Software\{RegFolder}", "Identify", ""))
+            If Not String.IsNullOrWhiteSpace(RegId) Then Return RegId.Trim()
+        Catch
+        End Try
         Return "0000-0000-0000-0000"
     End Function
 
