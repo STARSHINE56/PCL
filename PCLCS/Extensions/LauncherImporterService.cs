@@ -154,7 +154,7 @@ public static class LauncherImporterService {
 
     private static HttpClient CreateMrpackClient() {
         var c = new HttpClient { Timeout = TimeSpan.FromSeconds(45) };
-        c.DefaultRequestHeaders.UserAgent.ParseAdd("PCL2-Enhanced/1.1.0 (+https://github.com/STARSHINE56/PCL)");
+        c.DefaultRequestHeaders.UserAgent.ParseAdd("PCL2-Enhanced/1.0.1 (+https://github.com/STARSHINE56/PCL)");
         return c;
     }
 

@@ -14,13 +14,13 @@ namespace PCLCS;
 /// </summary>
 public static class GitHubUpdateService {
 
-    public const string CurrentEnhancedVersion = "1.1.0";
+    public const string CurrentEnhancedVersion = "1.0.1";
     public const string RepoOwnerAndName = "STARSHINE56/PCL";
     private static readonly HttpClient Http = CreateClient();
 
     private static HttpClient CreateClient() {
         var client = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("PCL2-Enhanced/1.1.0 (+https://github.com/STARSHINE56/PCL)");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("PCL2-Enhanced/1.0.1 (+https://github.com/STARSHINE56/PCL)");
         client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
         return client;
     }

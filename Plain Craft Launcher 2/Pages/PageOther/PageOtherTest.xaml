@@ -12,7 +12,7 @@
             <local:MyCard Margin="0,15,0,15" Title="增强版快捷中心与版本更新">
                 <StackPanel Margin="25,40,25,18">
                     <local:MyHint x:Name="HintVersionBanner" Theme="Blue" IsWarn="False" Margin="0,0,0,12"
-                                  Text="PCL 增强版 v1.1.0 · 已启用原版无缝数据互通、全主题解锁、.mrpack 全量并发拉取与大整合包诊断套件。" />
+                                  Text="PCL 增强版 v1.0.1 · 已启用原版无缝数据互通、全主题解锁、.mrpack 全量并发拉取与大整合包诊断套件。" />
                     <WrapPanel>
                         <local:MyButton x:Name="BtnLauncherImport" Text="多启动器导入与互通中心" MinWidth="185" Height="35" Padding="14,0" Margin="0,0,14,8" ColorType="Highlight"
                                         ToolTip="导入 Axolotl / Modrinth / Prism / MultiMC / HMCL 实例、并发下载 .mrpack 整合包、同步原版配置或备份注册表" />
