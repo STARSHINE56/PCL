@@ -212,10 +212,128 @@ Friend Module ModSecret
 
 #End Region
 
-#Region "更新"
+#Region "更新（全内置通知与内联进度，零独立弹窗）"
+
+    Private _isUpdateBusy As Boolean = False
+    Private _pendingUpdateRelease As PCLCS.GitHubUpdateService.ReleaseCheckResult = Nothing
+
+    Private Sub SetInlineUpdateButtonText(sysText As String, boxText As String, Optional bannerText As String = Nothing)
+        RunInUi(Sub()
+                    If FrmSetupSystem IsNot Nothing AndAlso FrmSetupSystem.BtnSystemUpdate IsNot Nothing Then
+                        FrmSetupSystem.BtnSystemUpdate.Text = sysText
+                    End If
+                    If FrmOtherTest IsNot Nothing Then
+                        If FrmOtherTest.BtnCheckGithubUpdate IsNot Nothing Then
+                            FrmOtherTest.BtnCheckGithubUpdate.Text = boxText
+                        End If
+                        If Not String.IsNullOrEmpty(bannerText) AndAlso FrmOtherTest.HintAutoStatus IsNot Nothing Then
+                            FrmOtherTest.HintAutoStatus.Text = bannerText
+                        End If
+                    End If
+                End Sub)
+    End Sub
 
     Friend Sub UpdateCheckByButton()
-        RunInUi(Sub() PCLCS.ToolboxDialogs.ShowGitHubUpdateDialog(FrmMain, PathExe, PathTemp))
+        If _isUpdateBusy Then
+            Hint("正在后台处理 SHL 更新任务，请稍候……", HintType.Blue)
+            Return
+        End If
+
+        ' 若已检测到待安装新版本，再次点击直接后台静默下载并平滑重启
+        If _pendingUpdateRelease IsNot Nothing AndAlso _pendingUpdateRelease.HasUpdate AndAlso Not String.IsNullOrEmpty(_pendingUpdateRelease.AssetDownloadUrl) Then
+            Task.Run(Async Function() Await DownloadAndRestartInlineAsync(_pendingUpdateRelease))
+            Return
+        End If
+
+        _isUpdateBusy = True
+        Hint("正在检查 SHL 更新……", HintType.Blue)
+        SetInlineUpdateButtonText("检查中…", "检查中…")
+
+        Task.Run(Async Function()
+                     Try
+                         Dim res = Await PCLCS.GitHubUpdateService.CheckLatestReleaseAsync()
+                         If Not res.Success Then
+                             _isUpdateBusy = False
+                             SetInlineUpdateButtonText("检查更新", "检查 SHL 更新")
+                             Hint("检查更新失败：" & res.ErrorMessage, HintType.Red)
+                             Return
+                         End If
+
+                         If Not res.HasUpdate Then
+                             _pendingUpdateRelease = Nothing
+                             _isUpdateBusy = False
+                             SetInlineUpdateButtonText("检查更新", "检查 SHL 更新",
+                                 $"STARSHINE Launcher (SHL) v{res.CurrentVersion} · 当前已是最新版本（远端最新：{res.LatestTag}）。")
+                             Hint($"当前已是最新版本（SHL v{res.CurrentVersion}）！", HintType.Green)
+                             Return
+                         End If
+
+                         _pendingUpdateRelease = res
+                         If Settings.Get(Of Integer)("SystemSystemUpdate") = 0 Then
+                             _isUpdateBusy = False
+                             Await DownloadAndRestartInlineAsync(res)
+                         Else
+                             _isUpdateBusy = False
+                             SetInlineUpdateButtonText($"更新至 {res.LatestTag}", $"立即更新 {res.LatestTag}",
+                                 $"发现新版本 {res.LatestTag}（{res.ReleaseTitle}）· 再次点击下方更新按钮即可后台下载并自动重启。")
+                             Hint($"发现新版本 {res.LatestTag}！再次点击更新按钮即可后台下载并自动重启。", HintType.Green)
+                         End If
+                     Catch ex As Exception
+                         _isUpdateBusy = False
+                         SetInlineUpdateButtonText("检查更新", "检查 SHL 更新")
+                         Hint("检查更新出错：" & ex.Message, HintType.Red)
+                     End Try
+                 End Function)
+    End Sub
+
+    Private Async Function DownloadAndRestartInlineAsync(res As PCLCS.GitHubUpdateService.ReleaseCheckResult) As Task
+        If _isUpdateBusy Then Return
+        _isUpdateBusy = True
+        Hint($"发现新版本 {res.LatestTag}，正在后台下载更新包……", HintType.Blue)
+        SetInlineUpdateButtonText("下载中…", "下载中…", $"正在后台下载 SHL {res.LatestTag} 更新包，完成后将自动平滑重启……")
+        Try
+            Dim lastPctBucket As Integer = -1
+            Dim prog As New Progress(Of String)(
+                Sub(msg As String)
+                    Dim m = System.Text.RegularExpressions.Regex.Match(msg, "(\d+(?:\.\d+)?)%")
+                    If m.Success Then
+                        Dim pctVal As Double = Val(m.Groups(1).Value)
+                        Dim shortTxt As String = $"下载中 {Math.Round(pctVal)}%"
+                        SetInlineUpdateButtonText(shortTxt, shortTxt)
+                        Dim bucket As Integer = CInt(Math.Floor(pctVal / 50.0))
+                        If bucket > lastPctBucket AndAlso bucket > 0 AndAlso bucket < 2 Then
+                            lastPctBucket = bucket
+                            Hint($"正在后台下载 SHL {res.LatestTag}（{Math.Round(pctVal)}%）……", HintType.Blue, Log:=False)
+                        End If
+                    End If
+                End Sub)
+            Dim newExe As String = Await PCLCS.GitHubUpdateService.DownloadUpdateBinaryAsync(res.AssetDownloadUrl, PathTemp, prog)
+            Hint($"SHL {res.LatestTag} 下载校验完成，正在自动替换并重启！", HintType.Green)
+            Thread.Sleep(400)
+            PCLCS.GitHubUpdateService.LaunchSelfReplaceAndExit(PathExe, newExe)
+        Catch ex As Exception
+            _isUpdateBusy = False
+            SetInlineUpdateButtonText($"重试更新 {res.LatestTag}", $"重试更新 {res.LatestTag}")
+            Hint("自动更新下载失败：" & ex.Message, HintType.Red)
+        End Try
+    End Function
+
+    Friend Sub CheckUpdateSilentlyOnStartup()
+        If Settings.Get(Of Integer)("SystemSystemUpdate") >= 3 Then Return
+        Task.Run(Async Function()
+                     Try
+                         Await Task.Delay(2500)
+                         If _isUpdateBusy Then Return
+                         Dim res = Await PCLCS.GitHubUpdateService.CheckLatestReleaseAsync()
+                         If res.Success AndAlso res.HasUpdate Then
+                             _pendingUpdateRelease = res
+                             SetInlineUpdateButtonText($"更新至 {res.LatestTag}", $"立即更新 {res.LatestTag}",
+                                 $"发现新版本 {res.LatestTag}（{res.ReleaseTitle}）· 点击下方「立即更新 {res.LatestTag}」即可后台下载并自动重启。")
+                             Hint($"发现 SHL 新版本 {res.LatestTag}，可在设置或百宝箱点击按钮一键后台更新！", HintType.Green)
+                         End If
+                     Catch
+                     End Try
+                 End Function)
     End Sub
 
     Friend IsUpdateWaitingRestart As Boolean = False
@@ -225,26 +343,17 @@ Friend Module ModSecret
         PCLCS.GitHubUpdateService.ExecuteUpdateReplace(ProcessId, OldFileName, NewFileName, TriggerRestart)
     End Sub
 
-    ''' <summary>
-    ''' 确保 PathTemp/Latest.exe 是最新正式版的 PCL，它会被用于整合包打包。
-    ''' 如果不是，则下载一个。
-    ''' </summary>
     Friend Sub DownloadLatestPCL(Optional LoaderToSyncProgress As LoaderBase = Nothing)
-        '注意：如果要自行实现这个功能，请换用另一个文件路径，以免与官方版本冲突
     End Sub
 
 #End Region
 
 #Region "联网配置"
 
-    ''' <summary>
-    ''' 联网获取的配置信息。
-    ''' 若获取失败或仍在获取中，可能为 Nothing。
-    ''' </summary>
     Public ServerConfig As JObject
 
-    Public ServerLoader As New LoaderTask(Of Integer, Integer)("PCL 配置更新", Sub() Logger.Info("该版本中不包含更新通知功能……"), Priority:=ThreadPriority.BelowNormal) With
-        {.ReloadTimeout = 1000 * 60 * 60} '超时 1 小时
+    Public ServerLoader As New LoaderTask(Of Integer, Integer)("SHL 自动更新检查", Sub() CheckUpdateSilentlyOnStartup(), Priority:=ThreadPriority.BelowNormal) With
+        {.ReloadTimeout = 1000 * 60 * 60}
 
 #End Region
 
