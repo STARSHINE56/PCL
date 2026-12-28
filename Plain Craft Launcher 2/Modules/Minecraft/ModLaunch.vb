@@ -244,21 +244,6 @@ NextInner:
         Dim CheckResult As String = ""
         RunInUiWait(Sub() CheckResult = McLoginAble(McLoginInput()))
         If CheckResult <> "" Then Throw New ArgumentException(CheckResult)
-        '求赞助
-        If BuildType = BuildTypes.Release AndAlso CurrentLaunchOptions?.SaveBatch Is Nothing Then '保存脚本时不提示
-            RunInNewThread(
-            Sub()
-                Select Case Settings.Get(Of Integer)("SystemLaunchCount")
-                    Case 10, 20, 40, 60, 80, 100, 120, 150, 200, 250, 300, 350, 400, 500, 600, 700, 800, 900, 1000, 1200, 1400, 1600, 1800, 2000
-                        If MyMsgBox("PCL 已经为你启动了 " & Settings.Get(Of Integer)("SystemLaunchCount") & " 次游戏啦！" & vbCrLf &
-                                    "如果 PCL 还算好用的话，能不能考虑赞助一下 PCL……" & vbCrLf &
-                                    "如果没有大家的支持，PCL 很难在免费、无任何广告的情况下维持数年的更新（磕头）……！",
-                                    Settings.Get(Of Integer)("SystemLaunchCount") & " 次启动！", "支持 PCL！", "但是我拒绝") = 1 Then
-                            OpenWebsite("https://meloong.com/afd/a/LTCat")
-                        End If
-                End Select
-            End Sub, "Donate")
-        End If
         '正版购买提示
         If CurrentLaunchOptions?.SaveBatch Is Nothing AndAlso '保存脚本时不提示
            Not Settings.Get(Of Boolean)("HintBuy") AndAlso Settings.Get(Of McLoginType)("LoginType") <> McLoginType.Ms Then
@@ -1031,7 +1016,7 @@ Retry:
                 Throw New Exception("$当前 IP 的登录尝试异常。" & vbCrLf & "如果你使用了 VPN 或加速器，请把它们关掉或更换节点后再试！")
             ElseIf ex.StatusCode = HttpStatusCode.ServiceUnavailable Then
                 Logger.Warn(ex, "微软登录第 4 步汇报 503")
-                Throw New Exception("$Mojang 服务器出现问题，请稍后再试。" & vbCrLf & "你的网络是正常的，PCL 也是正常的，是 Mojang 出问题了……")
+                Throw New Exception("$Mojang 服务器出现问题，请稍后再试。" & vbCrLf & "你的网络是正常的，SHL 也是正常的，是 Mojang 出问题了……")
             ElseIf ex.Response?.Contains("ACCOUNT_SUSPENDED") Then '#8655
                 MyMsgBox("该账号似乎已被微软封禁，无法登录。", "登录失败", "我知道了", IsWarn:=True)
                 Throw New OperationCanceledException
@@ -1536,7 +1521,7 @@ NextInstance:
         Yield ("${library_directory}", PathUtils.ToShortPath(McFolderSelected & "libraries"))
         Yield ("${libraries_directory}", PathUtils.ToShortPath(McFolderSelected & "libraries"))
         Yield ("${pure_directory}", PathUtils.RemoveSlashSuffix(PathPure.Value)) '由 PCL 添加，这会允许在分割参数并去重后再替换路径，防止路径中的特殊字符影响参数分割和去重
-        Yield ("${launcher_name}", "PCL")
+        Yield ("${launcher_name}", "STARSHINE Launcher")
         Yield ("${launcher_version}", VersionCode)
         Yield ("${version_name}", McInstanceSelected.Name)
         Yield ("${game_directory}", PathUtils.ToShortPath(Left(McInstanceSelected.PathIndie, McInstanceSelected.PathIndie.Count - 1)))
@@ -2200,6 +2185,19 @@ IgnoreCustomSkin:
             McInstanceSelected.PathIndie, Path.Combine(Paths.Base, "PCL", "Sync"),
             Configs.SyncServersEnabled.Get(), Configs.SyncOptionsEnabled.Get(), Configs.SyncOptionsKeys.Get())
         If Not String.IsNullOrEmpty(SyncNote) Then McLaunchLog("跨实例同步：" & SyncNote)
+
+        '启动前自动创建滚动配置快照与模组缺失前置/重复冲突静默守护
+        If Configs.AutoPreLaunchGuard.Get() AndAlso McInstanceSelected IsNot Nothing Then
+            Dim indieDir As String = McInstanceSelected.PathIndie
+            Task.Run(Sub()
+                         InstanceSnapshotService.TryCreateRollingAutoSnapshot(indieDir, 3)
+                         Dim depScan = ModDependencyChecker.AnalyzeMods(indieDir)
+                         Dim errCount As Integer = depScan.Issues.Where(Function(i) i.Severity = ModDependencyChecker.IssueSeverity.Error).Count()
+                         If errCount > 0 Then
+                             Hint($"SHL 启动预检提示：检测到 {errCount} 项模组缺失前置或重复安装，若启动异常可在版本设置查看详情。", HintType.Yellow)
+                         End If
+                     End Sub)
+        End If
 
         '初始化等待
         Dim Watcher As New Watcher(Loader, McInstanceSelected, WindowTitle)

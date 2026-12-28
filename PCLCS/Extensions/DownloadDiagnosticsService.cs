@@ -75,7 +75,7 @@ public static class DownloadDiagnosticsService {
         var sw = Stopwatch.StartNew();
         try {
             using var req = new HttpRequestMessage(HttpMethod.Head, url);
-            req.Headers.UserAgent.ParseAdd("PCL-Enhanced/1.0");
+            req.Headers.UserAgent.ParseAdd("SHL-Enhanced/1.0");
             using var resp = await client.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
             sw.Stop();
             bool ok = (int)resp.StatusCode < 500;

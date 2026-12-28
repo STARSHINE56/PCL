@@ -9,101 +9,77 @@
     <local:MyScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" x:Name="PanBack">
         <StackPanel x:Name="PanMain" Margin="25,10">
 
-            <local:MyCard Margin="0,15,0,15" Title="增强版快捷中心与版本更新">
+            <local:MyCard Margin="0,15,0,15" Title="STARSHINE Launcher 智能自动化引擎">
                 <StackPanel Margin="25,40,25,18">
-                    <local:MyHint x:Name="HintVersionBanner" Theme="Blue" IsWarn="False" Margin="0,0,0,12"
-                                  Text="PCL 增强版 v1.0.1 · 已启用原版无缝数据互通、全主题解锁、.mrpack 全量并发拉取与大整合包诊断套件。" />
+                    <local:MyHint x:Name="HintAutoStatus" Theme="Blue" IsWarn="False" Margin="0,0,0,12"
+                                  Text="STARSHINE Launcher (SHL) v1.0.2 · 后台全自动优化已启用，所有开关与配置修改即自动保存。" />
+
+                    <local:MyCheckBox x:Name="CheckAutoMirror" Height="26"
+                                      Text="启动时自动测速并优选最快下载源（同时无密钥自动走 MCIM 高速镜像防 403）" />
+                    <local:MyCheckBox x:Name="CheckAutoPreLaunch" Height="26" Margin="0,4,0,0"
+                                      Text="启动游戏前自动创建滚动配置快照并秒级预检模组缺失前置与重复冲突" />
+                    <local:MyCheckBox x:Name="CheckSyncServers" Height="26" Margin="0,4,0,0"
+                                      Text="跨实例自动同步多人服务器列表（servers.dat，首次启动自动建档）" />
+                    <local:MyCheckBox x:Name="CheckSyncOptions" Height="26" Margin="0,4,0,0"
+                                      Text="跨实例自动同步常用游戏键位与视距设置（options.txt 白名单键位）" />
+                    <local:MyCheckBox x:Name="CheckAutoClean" Height="26" Margin="0,4,0,0"
+                                      Text="空闲时自动清理过期压缩日志与临时下载缓存（绝不触碰存档、Mod 与截图）" />
+
+                    <TextBlock x:Name="LabLiveReport" Margin="2,12,0,12" TextWrapping="Wrap"
+                               Foreground="{DynamicResource ColorBrush2}"
+                               Text="正在读取后台自动化巡检状态……" />
+
                     <WrapPanel>
-                        <local:MyButton x:Name="BtnLauncherImport" Text="多启动器导入与互通中心" MinWidth="185" Height="35" Padding="14,0" Margin="0,0,14,8" ColorType="Highlight"
-                                        ToolTip="导入 Axolotl / Modrinth / Prism / MultiMC / HMCL 实例、并发下载 .mrpack 整合包、同步原版配置或备份注册表" />
-                        <local:MyButton x:Name="BtnQuickModDeps" Text="当前实例：Mod 冲突预检" MinWidth="175" Height="35" Padding="14,0" Margin="0,0,14,8"
-                                        ToolTip="秒级并行检测当前选中实例的缺失前置、重复安装模组与加载器冲突" />
-                        <local:MyButton x:Name="BtnQuickSnapshots" Text="当前实例：配置快照与清单" MinWidth="180" Height="35" Padding="14,0" Margin="0,0,14,8"
-                                        ToolTip="为当前实例创建轻量配置/模组快照、一键回滚或导出 Markdown 模组清单" />
-                        <local:MyButton x:Name="BtnCheckGithubUpdate" Text="检查增强版更新" MinWidth="145" Height="35" Padding="14,0" Margin="0,0,0,8"
-                                        ToolTip="连接 STARSHINE56/PCL GitHub Releases 检查新版本并一键平滑自替换重启" />
+                        <local:MyButton x:Name="BtnLauncherImport" Text="外部启动器与 .mrpack 整合包导入" MinWidth="220" Height="35" Padding="15,0" Margin="0,0,14,0" ColorType="Highlight"
+                                        ToolTip="导入 Axolotl / Modrinth / Prism / MultiMC / HMCL 实例、全量并发拉取 .mrpack 整合包或查看互通状态" />
+                        <local:MyButton x:Name="BtnCheckGithubUpdate" Text="检查 SHL 更新" MinWidth="145" Height="35" Padding="15,0"
+                                        ToolTip="通过免限流通道检查 STARSHINE Launcher 最新版本并一键平滑覆盖重启" />
                     </WrapPanel>
                 </StackPanel>
             </local:MyCard>
 
-            <local:MyCard Margin="0,0,0,15" Title="下载源测速、CurseForge 镜像与手动导包">
-                <StackPanel Margin="25,40,25,18">
-                    <TextBlock x:Name="LabProbeResult" Text="未配置 CurseForge API Key 时，增强版已自动优先路由至 MCIM 高速镜像避免 403；你也可以在下方填入自定义 Key 或一键测速。" TextWrapping="Wrap" Foreground="{DynamicResource ColorBrush2}" Margin="0,0,0,12" />
-                    <Grid Margin="0,0,0,12">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="125" />
-                            <ColumnDefinition />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock VerticalAlignment="Center" Text="CurseForge Key" ToolTip="可选；留空时自动优先使用 MCIM 镜像源请求 CurseForge 接口" />
-                        <local:MyTextBox x:Name="TextCfApiKey" Grid.Column="1" HintText="可选：$2a$10$...（留空则自动优先走 MCIM 镜像源）" />
-                        <local:MyButton x:Name="BtnCfKeySave" Grid.Column="2" Text="保存密钥" MinWidth="105" Height="28" Padding="12,0" Margin="10,0,0,0" />
-                    </Grid>
-                    <WrapPanel>
-                        <local:MyButton x:Name="BtnMirrorProbe" Text="开始下载源测速" MinWidth="140" Height="35" Padding="13,0" Margin="0,0,14,8" ColorType="Highlight" />
-                        <local:MyButton x:Name="BtnMirrorApply" Text="应用推荐下载源" MinWidth="140" Height="35" Padding="13,0" Margin="0,0,14,8" IsEnabled="False" />
-                        <local:MyButton x:Name="BtnCfManualImport" Text="导入本地 Mod (.jar)" MinWidth="155" Height="35" Padding="13,0" Margin="0,0,14,8" ToolTip="将浏览器手动下载的 .jar 文件校验并导入当前选中实例的 mods 目录" />
-                        <local:MyButton x:Name="BtnCfScanDownloads" Text="扫描下载目录近期 Mod" MinWidth="175" Height="35" Padding="13,0" Margin="0,0,0,8" ToolTip="扫描系统「下载」文件夹中最近 30 分钟内的 .jar 文件并一键导入当前实例" />
-                    </WrapPanel>
-                </StackPanel>
-            </local:MyCard>
-
-            <local:MyCard Margin="0,0,0,15" Title="AI 崩溃诊断配置（兼容 OpenAI / DeepSeek 接口）">
+            <local:MyCard Margin="0,0,0,15" Title="接口与扩展配置（输入即自动保存）">
                 <StackPanel Margin="25,40,25,18">
                     <Grid>
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="105" />
+                            <ColumnDefinition Width="118" />
                             <ColumnDefinition />
+                            <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="28" />
-                            <RowDefinition Height="9" />
+                            <RowDefinition Height="10" />
                             <RowDefinition Height="28" />
-                            <RowDefinition Height="9" />
+                            <RowDefinition Height="10" />
+                            <RowDefinition Height="28" />
+                            <RowDefinition Height="10" />
+                            <RowDefinition Height="28" />
+                            <RowDefinition Height="10" />
                             <RowDefinition Height="28" />
                         </Grid.RowDefinitions>
-                        <TextBlock VerticalAlignment="Center" Text="API Base URL" />
-                        <local:MyTextBox x:Name="TextAiBaseUrl" Grid.Column="1" HintText="https://api.openai.com/v1 或 https://api.deepseek.com/v1" />
-                        <TextBlock Grid.Row="2" VerticalAlignment="Center" Text="API Key" />
-                        <local:MyTextBox x:Name="TextAiApiKey" Grid.Row="2" Grid.Column="1" HintText="sk-..." />
-                        <TextBlock Grid.Row="4" VerticalAlignment="Center" Text="模型名称" />
-                        <local:MyTextBox x:Name="TextAiModel" Grid.Row="4" Grid.Column="1" HintText="gpt-4o-mini / deepseek-chat" />
-                    </Grid>
-                    <WrapPanel Margin="0,14,0,0">
-                        <local:MyButton x:Name="BtnAiSave" Text="保存 AI 配置" MinWidth="135" Height="35" Padding="13,0" Margin="0,0,14,0" ColorType="Highlight" />
-                        <local:MyButton x:Name="BtnAiTest" Text="测试接口连通性" MinWidth="145" Height="35" Padding="13,0" Margin="0,0,14,0" />
-                    </WrapPanel>
-                </StackPanel>
-            </local:MyCard>
 
-            <local:MyCard Margin="0,0,0,15" Title="跨实例服务器列表与游戏键位同步">
-                <StackPanel Margin="25,40,25,18">
-                    <local:MyCheckBox x:Name="CheckSyncServers" Text="启动/退出游戏时自动同步多人游戏服务器列表（servers.dat）" Height="24" />
-                    <local:MyCheckBox x:Name="CheckSyncOptions" Text="启动/退出游戏时自动同步常用游戏设置（options.txt 白名单键位）" Height="24" Margin="0,6,0,0" />
-                    <Grid Margin="0,10,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="105" />
-                            <ColumnDefinition />
-                        </Grid.ColumnDefinitions>
                         <TextBlock VerticalAlignment="Center" Text="同步键位清单" />
-                        <local:MyTextBox x:Name="TextSyncKeys" Grid.Column="1" HintText="lang,autoJump,fov,gamma,guiScale,renderDistance,maxFps" />
-                    </Grid>
-                    <WrapPanel Margin="0,14,0,0">
-                        <local:MyButton x:Name="BtnSyncSave" Text="保存同步规则" MinWidth="135" Height="35" Padding="13,0" Margin="0,0,14,0" ColorType="Highlight" />
-                        <local:MyButton x:Name="BtnSyncSeed" Text="从当前实例提取为基准" MinWidth="175" Height="35" Padding="13,0" Margin="0,0,14,0" />
-                        <local:MyButton x:Name="BtnSyncOpenDir" Text="打开同步模板目录" MinWidth="145" Height="35" Padding="13,0" />
-                    </WrapPanel>
-                </StackPanel>
-            </local:MyCard>
+                        <local:MyTextBox x:Name="TextSyncKeys" Grid.Column="1" Grid.ColumnSpan="2"
+                                         HintText="lang,autoJump,fov,gamma,guiScale,renderDistance,maxFps" />
 
-            <local:MyCard Margin="0,0,0,15" Title="存储空间占用分析与安全垃圾清理">
-                <StackPanel Margin="25,40,25,18">
-                    <TextBlock x:Name="LabStorageSummary" Text="统计当前 .minecraft 各实例、assets、libraries 与 PCL 缓存占用，一键清理历史压缩日志与过期崩溃报告（绝不触碰存档、Mod、配置或截图）。" TextWrapping="Wrap" Foreground="{DynamicResource ColorBrush2}" Margin="0,0,0,12" />
-                    <WrapPanel>
-                        <local:MyButton x:Name="BtnStorageScan" Text="扫描空间占用" MinWidth="140" Height="35" Padding="13,0" Margin="0,0,14,0" />
-                        <local:MyButton x:Name="BtnStorageCancel" Text="取消扫描" MinWidth="110" Height="35" Padding="13,0" Margin="0,0,14,0" IsEnabled="False" />
-                        <local:MyButton x:Name="BtnStorageClean" Text="一键安全清理" MinWidth="145" Height="35" Padding="13,0" ColorType="Highlight" />
-                    </WrapPanel>
+                        <TextBlock Grid.Row="2" VerticalAlignment="Center" Text="CurseForge Key" />
+                        <local:MyTextBox x:Name="TextCfApiKey" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2"
+                                         HintText="可选：留空即自动优先走 MCIM 高速镜像源" />
+
+                        <TextBlock Grid.Row="4" VerticalAlignment="Center" Text="AI 接口地址" />
+                        <local:MyTextBox x:Name="TextAiBaseUrl" Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2"
+                                         HintText="https://api.openai.com/v1 或 https://api.deepseek.com/v1" />
+
+                        <TextBlock Grid.Row="6" VerticalAlignment="Center" Text="AI API Key" />
+                        <local:MyTextBox x:Name="TextAiApiKey" Grid.Row="6" Grid.Column="1" Grid.ColumnSpan="2"
+                                         HintText="sk-...（配置后崩溃弹窗将自动提供 AI 原因诊断）" />
+
+                        <TextBlock Grid.Row="8" VerticalAlignment="Center" Text="AI 模型名称" />
+                        <local:MyTextBox x:Name="TextAiModel" Grid.Row="8" Grid.Column="1"
+                                         HintText="gpt-4o-mini / deepseek-chat" />
+                        <local:MyButton x:Name="BtnAiTest" Grid.Row="8" Grid.Column="2" Text="测试连通"
+                                        MinWidth="96" Height="28" Padding="12,0" Margin="10,0,0,0" />
+                    </Grid>
                 </StackPanel>
             </local:MyCard>
 

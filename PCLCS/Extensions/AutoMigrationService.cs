@@ -261,7 +261,7 @@ public static class AutoMigrationService {
             if (!string.IsNullOrWhiteSpace(srcPcl) && Directory.Exists(srcPcl)) {
                 string destPcl = Path.Combine(currentBaseDir, "PCL");
                 if (string.Equals(NormalizeDir(srcPcl!), NormalizeDir(destPcl), StringComparison.OrdinalIgnoreCase)) {
-                    log.AppendLine($"- PCL 目录：已在同一目录（{destPcl}），天然实时共享。");
+                    log.AppendLine($"- SHL 目录：已在同一目录（{destPcl}），天然实时共享。");
                 } else {
                     Directory.CreateDirectory(destPcl);
                     int copied = 0;
@@ -288,10 +288,10 @@ public static class AutoMigrationService {
                             copied++;
                         }
                     }
-                    log.AppendLine($"- PCL 目录：已从 {srcPcl} 同步 {copied} 项配置与资源到 {destPcl}。");
+                    log.AppendLine($"- SHL 目录：已从 {srcPcl} 同步 {copied} 项配置与资源到 {destPcl}。");
                 }
             } else {
-                log.AppendLine("- PCL 目录：当前目录已就绪，无需额外复制。");
+                log.AppendLine("- SHL 目录：当前目录已就绪，无需额外复制。");
             }
         }
 
@@ -377,7 +377,7 @@ public static class AutoMigrationService {
 
         MarkMigrationHandled(currentBaseDir);
         log.AppendLine();
-        log.AppendLine("提示：由于微软 OAuth 刷新令牌与客户端 ID 绑定，首次使用增强版需在主界面登录一次正版/LittleSkin 账号；此后与原版 PCL2 来回切换均互不影响。");
+        log.AppendLine("提示：由于微软 OAuth 刷新令牌与客户端 ID 绑定，首次使用增强版需在主界面登录一次正版/LittleSkin 账号；此后与旧版启动器 来回切换均互不影响。");
         return log.ToString().TrimEnd();
     }
 

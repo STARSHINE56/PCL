@@ -56,7 +56,7 @@ public static class StorageAnalyzerService {
 
             // 3. 扫描 PCL 临时缓存目录
             if (!string.IsNullOrWhiteSpace(pclTempFolder) && Directory.Exists(pclTempFolder)) {
-                AddIfExists(entries, "启动器缓存", "PCL 临时缓存", pclTempFolder, progress, ct);
+                AddIfExists(entries, "启动器缓存", "SHL 临时缓存", pclTempFolder, progress, ct);
             }
 
             // 4. 统计可安全清理大小（过期 .log.gz、旧崩溃报告、PCL 缓存）

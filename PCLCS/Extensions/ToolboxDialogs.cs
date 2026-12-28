@@ -965,8 +965,8 @@ public static class ToolboxDialogs {
         var pal = GetPalette();
         var (win, bodyHost, status) = CreateThemedShell(
             owner, pal,
-            "多启动器实例导入与原版 PCL 互通中心",
-            "与原版 PCL 共享注册表与游戏目录；支持一键导入 Axolotl / Modrinth / Prism / MultiMC / HMCL 实例及全量并发拉取 .mrpack 整合包",
+            "多启动器实例导入与旧版启动器 互通中心",
+            "与旧版启动器 共享注册表与游戏目录；支持一键导入 Axolotl / Modrinth / Prism / MultiMC / HMCL 实例及全量并发拉取 .mrpack 整合包",
             880, 580);
 
         var root = new DockPanel();
@@ -974,7 +974,7 @@ public static class ToolboxDialogs {
         var btnAutoScan = MakeBtn("自动扫描外部启动器", pal, isPrimary: true);
         var btnPickFolder = MakeBtn("手动选择外部目录", pal);
         var btnImportMrpack = MakeBtn("导入 .mrpack（含远程模组下载）", pal, isPrimary: true);
-        var btnSyncOfficial = MakeBtn("增量同步原版 PCL 目录", pal);
+        var btnSyncOfficial = MakeBtn("增量同步旧版启动器 目录", pal);
         var btnInteropStatus = MakeBtn("检查互通状态", pal);
         var btnBackupReg = MakeBtn("备份注册表 (.reg)", pal);
         var btnFullMigrate = MakeBtn("全盘自动迁移向导", pal);
@@ -1004,14 +1004,14 @@ public static class ToolboxDialogs {
             foreach (var item in items) {
                 var card = MakeItemCard(pal);
                 var row = new DockPanel();
-                var btnImp = MakeBtn("导入到当前 PCL", pal, isPrimary: true);
+                var btnImp = MakeBtn("导入到当前 SHL", pal, isPrimary: true);
                 btnImp.VerticalAlignment = VerticalAlignment.Center;
                 btnImp.Click += (_, _) => {
                     try {
                         string dest = LauncherImporterService.ImportInstanceToPcl(item, mcFolder);
                         importedAny = true;
                         status.Text = $"导入成功（已启用增量同步）：{dest}";
-                        MessageBox.Show(win, $"已导入实例「{item.Name}」至：\n{dest}\n\n若源实例不含启动器核心 json，请在 PCL「修改版本/下载」补全对应 MC 与加载器核心。", "导入完成", MessageBoxButton.OK, MessageBoxImage.Information);
+                        MessageBox.Show(win, $"已导入实例「{item.Name}」至：\n{dest}\n\n若源实例不含启动器核心 json，请在 SHL「修改版本/下载」补全对应 MC 与加载器核心。", "导入完成", MessageBoxButton.OK, MessageBoxImage.Information);
                     } catch (Exception ex) {
                         MessageBox.Show(win, $"导入失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
                     }
@@ -1084,8 +1084,8 @@ public static class ToolboxDialogs {
             if (detected is not null) {
                 var res = MessageBox.Show(
                     win,
-                    $"已自动检测到原版 PCL 数据目录：\n{detected}\n\n是否立即增量同步其中的 Setup.ini、Custom.xaml、Pictures、Musics？（未变化的大文件将自动跳过）\n（选「否」可手动指定其它目录）",
-                    "自动发现原版 PCL 数据目录",
+                    $"已自动检测到旧版启动器 数据目录：\n{detected}\n\n是否立即增量同步其中的 Setup.ini、Custom.xaml、Pictures、Musics？（未变化的大文件将自动跳过）\n（选「否」可手动指定其它目录）",
+                    "自动发现旧版启动器 数据目录",
                     MessageBoxButton.YesNoCancel,
                     MessageBoxImage.Question);
                 if (res == MessageBoxResult.Cancel) return;
@@ -1093,7 +1093,7 @@ public static class ToolboxDialogs {
                     try {
                         string msg = LauncherImporterService.ImportOfficialPclFolderData(detected, currentBaseDir);
                         status.Text = msg;
-                        MessageBox.Show(win, msg, "原版 PCL 数据互通", MessageBoxButton.OK, MessageBoxImage.Information);
+                        MessageBox.Show(win, msg, "旧版启动器 数据互通", MessageBoxButton.OK, MessageBoxImage.Information);
                     } catch (Exception ex) {
                         MessageBox.Show(win, $"同步失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
                     }
@@ -1101,14 +1101,14 @@ public static class ToolboxDialogs {
                 }
             }
             var dlg = new OpenFileDialog {
-                Title = "选择原版 Plain Craft Launcher 2.exe（用于增量同步其同目录 PCL 配置/背景/音乐）",
-                Filter = "原版 PCL 可执行文件 (*.exe)|*.exe|所有文件 (*.*)|*.*"
+                Title = "选择原版 STARSHINE Launcher.exe（用于增量同步其同目录 SHL 配置/背景/音乐）",
+                Filter = "旧版启动器 可执行文件 (*.exe)|*.exe|所有文件 (*.*)|*.*"
             };
             if (dlg.ShowDialog(win) == true) {
                 try {
                     string msg = LauncherImporterService.ImportOfficialPclFolderData(dlg.FileName, currentBaseDir);
                     status.Text = msg;
-                    MessageBox.Show(win, msg, "原版 PCL 数据互通", MessageBoxButton.OK, MessageBoxImage.Information);
+                    MessageBox.Show(win, msg, "旧版启动器 数据互通", MessageBoxButton.OK, MessageBoxImage.Information);
                 } catch (Exception ex) {
                     MessageBox.Show(win, $"同步失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
                 }
@@ -1117,14 +1117,14 @@ public static class ToolboxDialogs {
 
         btnInteropStatus.Click += (_, _) => {
             string report = LauncherImporterService.GetOfficialPclInteropSummary(currentBaseDir);
-            ShowTextReportDialog(win, "原版 PCL 三大位置互通状态", report);
+            ShowTextReportDialog(win, "旧版启动器 三大位置互通状态", report);
         };
 
         btnBackupReg.Click += (_, _) => {
             var dlg = new SaveFileDialog {
-                Title = "导出原版 PCL 注册表备份（HKCU\\Software\\PCL）",
+                Title = "导出旧版启动器 注册表备份（HKCU\\Software\\PCL）",
                 Filter = "注册表文件 (*.reg)|*.reg",
-                FileName = $"PCL_Registry_Backup_{DateTime.Now:yyyyMMdd_HHmmss}.reg"
+                FileName = $"SHL_Registry_Backup_{DateTime.Now:yyyyMMdd_HHmmss}.reg"
             };
             if (dlg.ShowDialog(win) == true) {
                 try {
@@ -1159,7 +1159,7 @@ public static class ToolboxDialogs {
         var (win, bodyHost, status) = CreateThemedShell(
             owner, pal,
             "全盘放宽扫描与完整迁移向导",
-            "自动扫描所有本地磁盘中的原版 PCL 目录、%APPDATA%\\PCL、注册表、.minecraft 与 JDK/JRE（已启用未变更文件增量跳过）",
+            "自动扫描所有本地磁盘中的旧版启动器 目录、%APPDATA%\\PCL、注册表、.minecraft 与 JDK/JRE（已启用未变更文件增量跳过）",
             820, 620);
 
         var root = new DockPanel();
@@ -1209,11 +1209,11 @@ public static class ToolboxDialogs {
             if (comboPclDir.Items.Count > 0) {
                 comboPclDir.SelectedIndex = 0;
                 comboPclDir.Visibility = Visibility.Visible;
-                chkPclDir.Content = $"1. 原版 PCL 数据目录（发现 {s.OfficialPclDirs.Count} 处）";
+                chkPclDir.Content = $"1. 旧版启动器 数据目录（发现 {s.OfficialPclDirs.Count} 处）";
                 txtPclDetail.Text = "增量同步 Setup.ini、Custom.xaml、Logo.png、Pictures、Musics、Help、JavaWrapper.jar、lib*.dll（大小与修改时间未变的文件自动跳过）。";
             } else {
                 comboPclDir.Visibility = Visibility.Collapsed;
-                chkPclDir.Content = "1. 原版 PCL 数据目录（当前目录已就绪）";
+                chkPclDir.Content = "1. 旧版启动器 数据目录（当前目录已就绪）";
                 txtPclDetail.Text = $"当前启动器数据目录：{Path.Combine(currentBaseDir, "PCL")}";
             }
 
@@ -1238,7 +1238,7 @@ public static class ToolboxDialogs {
             var jLines = s.ValidJavaPaths.Take(8).Select(p => "• " + p).ToList();
             if (s.ValidJavaPaths.Count > 8) jLines.Add($"• ……共 {s.ValidJavaPaths.Count} 个");
             if (s.DeadJavaCount > 0) jLines.Add($"• 将清理原注册表中 {s.DeadJavaCount} 条已失效的 Java 缓存");
-            if (jLines.Count == 0) jLines.Add("• 未检测到本地 Java，启动后可由 PCL 自动下载或扫描");
+            if (jLines.Count == 0) jLines.Add("• 未检测到本地 Java，启动后可由 SHL 自动下载或扫描");
             txtJavaDetail.Text = string.Join(Environment.NewLine, jLines);
             status.Text = $"扫描就绪：{s.McFolders.Count} 个游戏目录，{s.ValidJavaPaths.Count} 个有效 Java 环境。";
         }

@@ -180,7 +180,7 @@ public static class ModUpgradeChecker {
                     string tmpPath = destPath + ".pcltmp";
 
                     using var req = new HttpRequestMessage(HttpMethod.Get, item.DownloadUrl);
-                    req.Headers.UserAgent.ParseAdd("PCL-Enhanced/1.0");
+                    req.Headers.UserAgent.ParseAdd("SHL-Enhanced/1.0");
                     using var resp = await SharedHttp.SendAsync(req, ct).ConfigureAwait(false);
                     resp.EnsureSuccessStatusCode();
                     byte[] bytes = await resp.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
@@ -221,7 +221,7 @@ public static class ModUpgradeChecker {
         using var req = new HttpRequestMessage(HttpMethod.Post, url) {
             Content = new StringContent(JsonConvert.SerializeObject(bodyObj), Encoding.UTF8, "application/json")
         };
-        req.Headers.UserAgent.ParseAdd("PCL-Enhanced/1.0 (https://github.com/STARSHINE56/PCL)");
+        req.Headers.UserAgent.ParseAdd("SHL-Enhanced/1.0 (https://github.com/STARSHINE56/PCL)");
         using var resp = await SharedHttp.SendAsync(req, ct).ConfigureAwait(false);
         if (!resp.IsSuccessStatusCode) return null;
         string raw = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);

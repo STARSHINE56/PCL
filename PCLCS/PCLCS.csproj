@@ -70,6 +70,8 @@
 	  <Reference Include="PresentationFramework" />
 	  <Reference Include="WindowsBase" />
 	  <Reference Include="System.Xaml" />
+	  <Reference Include="System.Xml" />
+	  <Reference Include="System.Xml.Linq" />
 	  <Reference Include="Newtonsoft.Json">
 	    <HintPath>..\Plain Craft Launcher 2\Resources\Newtonsoft.Json.dll</HintPath>
 	  </Reference>

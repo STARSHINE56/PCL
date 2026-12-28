@@ -9,7 +9,7 @@ Public Class PageSetupSystem
         If BuildType = BuildTypes.Release Then
             PanDonate.Visibility = Visibility.Collapsed
         Else
-            PanDonate.Visibility = Visibility.Visible
+            PanDonate.Visibility = Visibility.Collapsed
             ItemSystemUpdateDownload.Content = "在有新版本时自动下载（更新快照版前需要先输入土豆码）"
         End If
 
@@ -122,7 +122,14 @@ Public Class PageSetupSystem
 #Region "导出 / 导入设置"
 
     Private Sub BtnSystemSettingExp_Click(sender As Object, e As MouseButtonEventArgs) Handles BtnSystemSettingExp.Click
-        Hint("该功能尚在开发中！")
+        Dim savePath As String = Dialogs.SaveFile("导出 SHL 注册表设置备份", $"SHL_Settings_{DateTime.Now:yyyyMMdd}.reg", filter:={("reg", "注册表备份文件")})
+        If String.IsNullOrEmpty(savePath) Then Return
+        Try
+            PCLCS.LauncherImporterService.ExportOfficialPclRegistryBackup(savePath)
+            Hint("已导出设置备份至：" & savePath, HintType.Green)
+        Catch ex As Exception
+            Hint("导出设置失败：" & ex.Message, HintType.Red)
+        End Try
     End Sub
     Private Sub BtnSystemSettingImp_Click(sender As Object, e As MouseButtonEventArgs) Handles BtnSystemSettingImp.Click
         Hint("该功能尚在开发中！")

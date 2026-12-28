@@ -76,6 +76,29 @@ public static class InstanceSnapshotService {
     /// <summary>
     /// 创建轻量快照：备份 config/、defaultconfigs/、kubejs/、options*.txt、servers.dat 以及 mods 启用/禁用状态清单。
     /// </summary>
+    /// <summary>
+    /// 启动前静默创建滚动轻量快照（10 分钟内不重复创建，最多保留最近 maxKeep 份自动快照）。
+    /// </summary>
+    public static void TryCreateRollingAutoSnapshot(string instanceIndieDir, int maxKeep = 3) {
+        try {
+            if (string.IsNullOrWhiteSpace(instanceIndieDir) || !Directory.Exists(instanceIndieDir)) return;
+            string snapDir = GetSnapshotFolder(instanceIndieDir);
+            if (Directory.Exists(snapDir)) {
+                var existingAuto = Directory.EnumerateFiles(snapDir, "*自动启动前备份*.zip")
+                    .Select(f => new FileInfo(f))
+                    .OrderByDescending(f => f.LastWriteTimeUtc)
+                    .ToList();
+                if (existingAuto.Count > 0 && (DateTime.UtcNow - existingAuto[0].LastWriteTimeUtc).TotalMinutes < 10) {
+                    return;
+                }
+                foreach (var old in existingAuto.Skip(Math.Max(1, maxKeep) - 1)) {
+                    try { old.Delete(); } catch { }
+                }
+            }
+            CreateSnapshot(instanceIndieDir, "自动启动前备份");
+        } catch { }
+    }
+
     public static SnapshotInfo CreateSnapshot(string instanceIndieDir, string note = "") {
         string snapDir = GetSnapshotFolder(instanceIndieDir);
         Directory.CreateDirectory(snapDir);

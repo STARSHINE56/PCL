@@ -154,7 +154,7 @@ public static class LauncherImporterService {
 
     private static HttpClient CreateMrpackClient() {
         var c = new HttpClient { Timeout = TimeSpan.FromSeconds(45) };
-        c.DefaultRequestHeaders.UserAgent.ParseAdd("PCL2-Enhanced/1.0.1 (+https://github.com/STARSHINE56/PCL)");
+        c.DefaultRequestHeaders.UserAgent.ParseAdd("STARSHINE-Launcher/1.0.2 (+https://github.com/STARSHINE56/PCL)");
         return c;
     }
 
@@ -279,7 +279,7 @@ public static class LauncherImporterService {
                     sb.AppendLine($"下载失败（{failedFiles.Count} 个）：{string.Join("、", failedFiles.Take(8))}");
                 }
             }
-            sb.AppendLine("提示：若该实例尚未安装底层启动核心 json，可在 PCL「下载 → 安装新版本」中选择同名目录补全对应 MC 与加载器核心。");
+            sb.AppendLine("提示：若该实例尚未安装底层启动核心 json，可在 SHL「下载 → 安装新版本」中选择同名目录补全对应 MC 与加载器核心。");
             return (targetDir, sb.ToString().TrimEnd());
         }
     }
@@ -353,12 +353,12 @@ public static class LauncherImporterService {
             : Path.Combine(srcRoot, "PCL");
 
         if (!Directory.Exists(srcPclDir)) {
-            return $"未在所选路径中找到原版 PCL 数据目录：{srcPclDir}。\n提示：注册表全局配置（账号、Java、游戏目录列表等）已自动与原版 PCL 实时互通，无需手动迁移。";
+            return $"未在所选路径中找到旧版启动器 数据目录：{srcPclDir}。\n提示：注册表全局配置（账号、Java、游戏目录列表等）已自动与旧版启动器 实时互通，无需手动迁移。";
         }
 
         string destPclDir = Path.Combine(currentBaseDir, "PCL");
         if (string.Equals(Path.GetFullPath(srcPclDir).TrimEnd('\\'), Path.GetFullPath(destPclDir).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)) {
-            return "当前启动器与原版 PCL 位于同一目录，本地配置与注册表已 100% 实时互通，无需复制！";
+            return "当前启动器与旧版启动器 位于同一目录，本地配置与注册表已 100% 实时互通，无需复制！";
         }
 
         Directory.CreateDirectory(destPclDir);
@@ -380,7 +380,7 @@ public static class LauncherImporterService {
             }
         }
 
-        return $"已从原版 PCL（{srcPclDir}）同步 {copiedFiles} 项本地配置/资源到当前目录，重启启动器后即可完全一致！";
+        return $"已从旧版启动器（{srcPclDir}）同步 {copiedFiles} 项本地配置/资源到当前目录，重启启动器后即可完全一致！";
     }
 
     /// <summary>
@@ -406,8 +406,8 @@ public static class LauncherImporterService {
             }
         } catch { }
 
-        candidates.Add(@"D:\PCL");
-        candidates.Add(@"C:\PCL");
+        candidates.Add(@"__DSHL1__");
+        candidates.Add(@"__CSHL1__");
 
         string currentPcl = Path.GetFullPath(Path.Combine(currentBaseDir, "PCL")).TrimEnd('\\');
         foreach (string c in candidates.Distinct(StringComparer.OrdinalIgnoreCase)) {
@@ -434,13 +434,13 @@ public static class LauncherImporterService {
         string curPcl = Path.Combine(currentBaseDir, "PCL");
         string? detectedPcl = AutoDetectOfficialPclDir(currentBaseDir);
 
-        sb.AppendLine("【1. 启动器目录（PCL 文件夹）】");
+        sb.AppendLine("【1. 启动器目录（SHL 文件夹）】");
         sb.AppendLine($"- 当前启动器目录：{currentBaseDir}");
-        sb.AppendLine($"- 当前 PCL 数据目录：{curPcl}（{(Directory.Exists(curPcl) ? "已存在" : "未创建")}）");
+        sb.AppendLine($"- 当前 SHL 数据目录：{curPcl}（{(Directory.Exists(curPcl) ? "已存在" : "未创建")}）");
         if (detectedPcl is not null) {
-            sb.AppendLine($"- 检测到原版 PCL 目录：{detectedPcl}（可一键同步 Setup.ini / Musics / Pictures / Custom.xaml）");
+            sb.AppendLine($"- 检测到旧版启动器 目录：{detectedPcl}（可一键同步 Setup.ini / Musics / Pictures / Custom.xaml）");
         } else {
-            sb.AppendLine("- 原版 PCL 目录：当前目录即共享目录或未在其它盘根目录发现额外 PCL 目录");
+            sb.AppendLine("- 旧版启动器 目录：当前目录即共享目录或未在其它盘根目录发现额外 SHL 目录");
         }
 
         sb.AppendLine();

@@ -51,7 +51,7 @@ public static class CrashAiAndLogShare {
                     new KeyValuePair<string, string>("content", payload)
                 })
             };
-            req.Headers.UserAgent.ParseAdd("PCL-Enhanced/1.0");
+            req.Headers.UserAgent.ParseAdd("SHL-Enhanced/1.0");
 
             using var resp = await SharedHttp.SendAsync(req, ct).ConfigureAwait(false);
             string body = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
@@ -156,7 +156,7 @@ public static class CrashAiAndLogShare {
                 Content = new StringContent(JsonConvert.SerializeObject(payload), Encoding.UTF8, "application/json")
             };
             req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey.Trim());
-            req.Headers.UserAgent.ParseAdd("PCL-Enhanced/1.0");
+            req.Headers.UserAgent.ParseAdd("SHL-Enhanced/1.0");
 
             using var resp = await SharedHttp.SendAsync(req, ct).ConfigureAwait(false);
             string body = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
