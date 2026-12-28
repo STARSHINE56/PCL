@@ -435,12 +435,14 @@ public static class ToolboxDialogs {
         var btnSyncOfficial = MakeBtn("同步原版 PCL 目录");
         var btnInteropStatus = MakeBtn("检查原版互通状态");
         var btnBackupReg = MakeBtn("备份 PCL 注册表 (.reg)");
+        var btnFullMigrate = MakeBtn("全盘自动迁移向导");
         top.Children.Add(btnAutoScan);
         top.Children.Add(btnPickFolder);
         top.Children.Add(btnImportMrpack);
         top.Children.Add(btnSyncOfficial);
         top.Children.Add(btnInteropStatus);
         top.Children.Add(btnBackupReg);
+        top.Children.Add(btnFullMigrate);
         DockPanel.SetDock(top, Dock.Top);
         root.Children.Add(top);
 
@@ -584,10 +586,163 @@ public static class ToolboxDialogs {
             }
         };
 
+        btnFullMigrate.Click += (_, _) => {
+            var scan = AutoMigrationService.BroadScan(currentBaseDir);
+            if (ShowAutoMigrationDialog(win, scan, currentBaseDir)) {
+                importedAny = true;
+                status.Text = "全盘自动迁移已完成！";
+            }
+        };
+
         win.Content = root;
         RenderList(LauncherImporterService.AutoDiscoverInstances());
         win.ShowDialog();
         return importedAny;
+    }
+
+    public static bool ShowAutoMigrationDialog(Window? owner, AutoMigrationService.ScanResult scan, string currentBaseDir) {
+        bool migrated = false;
+        var win = CreateBaseWindow(owner, "首次启动自动扫描与完整迁移向导", 780, 600);
+        var root = new DockPanel { Margin = new Thickness(16) };
+
+        var header = new TextBlock {
+            Text = "已自动放宽路径扫描本机所有磁盘与用户目录，检测到以下原版 PCL2 数据位置（默认全选，点击「一键完成全部迁移」即可无缝接管）：",
+            TextWrapping = TextWrapping.Wrap,
+            FontWeight = FontWeights.SemiBold,
+            Margin = new Thickness(0, 0, 0, 10)
+        };
+        DockPanel.SetDock(header, Dock.Top);
+        root.Children.Add(header);
+
+        var bottomBar = new StackPanel {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Margin = new Thickness(0, 12, 0, 0)
+        };
+        var btnRescan = MakeBtn("重新全盘扫描");
+        var btnSkip = MakeBtn("跳过（不再自动弹出）");
+        var btnRun = MakeBtn("一键完成全部迁移");
+        btnRun.FontWeight = FontWeights.Bold;
+        bottomBar.Children.Add(btnRescan);
+        bottomBar.Children.Add(btnSkip);
+        bottomBar.Children.Add(btnRun);
+        DockPanel.SetDock(bottomBar, Dock.Bottom);
+        root.Children.Add(bottomBar);
+
+        var scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        var body = new StackPanel();
+        scroll.Content = body;
+        root.Children.Add(scroll);
+
+        var chkPclDir = new CheckBox { IsChecked = true, Margin = new Thickness(0, 4, 0, 4), FontWeight = FontWeights.SemiBold };
+        var comboPclDir = new ComboBox { Margin = new Thickness(22, 0, 0, 6) };
+        var txtPclDetail = new TextBlock { Margin = new Thickness(22, 0, 0, 10), Foreground = Brushes.DimGray, TextWrapping = TextWrapping.Wrap };
+
+        var chkAppData = new CheckBox { IsChecked = true, Margin = new Thickness(0, 4, 0, 4), FontWeight = FontWeights.SemiBold };
+        var txtAppDataDetail = new TextBlock { Margin = new Thickness(22, 0, 0, 10), Foreground = Brushes.DimGray, TextWrapping = TextWrapping.Wrap };
+
+        var chkRegistryAndMc = new CheckBox { IsChecked = true, Margin = new Thickness(0, 4, 0, 4), FontWeight = FontWeights.SemiBold };
+        var chkCleanDeadMc = new CheckBox { IsChecked = true, Content = "同时清理注册表中已不存在的失效游戏目录", Margin = new Thickness(22, 0, 0, 4) };
+        var txtMcDetail = new TextBlock { Margin = new Thickness(22, 0, 0, 10), Foreground = Brushes.DimGray, TextWrapping = TextWrapping.Wrap };
+
+        var chkJava = new CheckBox { IsChecked = true, Margin = new Thickness(0, 4, 0, 4), FontWeight = FontWeights.SemiBold };
+        var txtJavaDetail = new TextBlock { Margin = new Thickness(22, 0, 0, 10), Foreground = Brushes.DimGray, TextWrapping = TextWrapping.Wrap };
+
+        var txtAccountTip = new TextBlock {
+            Margin = new Thickness(0, 6, 0, 0),
+            Foreground = Brushes.DarkSlateGray,
+            TextWrapping = TextWrapping.Wrap,
+            Text = "账号提示：由于微软 OAuth 刷新令牌与客户端 ID 绑定，迁移后请在主界面登录一次正版或 LittleSkin 账号；增强版账号独立存储于 HKCU\\Software\\PCL\\EnhancedAuth，之后与原版 PCL2 来回切换均不会互相掉线。"
+        };
+
+        body.Children.Add(chkPclDir);
+        body.Children.Add(comboPclDir);
+        body.Children.Add(txtPclDetail);
+        body.Children.Add(chkAppData);
+        body.Children.Add(txtAppDataDetail);
+        body.Children.Add(chkRegistryAndMc);
+        body.Children.Add(chkCleanDeadMc);
+        body.Children.Add(txtMcDetail);
+        body.Children.Add(chkJava);
+        body.Children.Add(txtJavaDetail);
+        body.Children.Add(txtAccountTip);
+
+        AutoMigrationService.ScanResult currentScan = scan;
+
+        void Populate(AutoMigrationService.ScanResult s) {
+            currentScan = s;
+            comboPclDir.Items.Clear();
+            foreach (string d in s.OfficialPclDirs) comboPclDir.Items.Add(d);
+            if (comboPclDir.Items.Count > 0) {
+                comboPclDir.SelectedIndex = 0;
+                comboPclDir.Visibility = Visibility.Visible;
+                chkPclDir.Content = $"1. 原版 PCL 数据目录（发现 {s.OfficialPclDirs.Count} 处）";
+                txtPclDetail.Text = "将同步 Setup.ini、Custom.xaml、Logo.png、Pictures、Musics、Help、JavaWrapper.jar、lib*.dll 到当前启动器目录。";
+            } else {
+                comboPclDir.Visibility = Visibility.Collapsed;
+                chkPclDir.Content = "1. 原版 PCL 数据目录（当前目录已就绪或未发现额外 PCL 目录）";
+                txtPclDetail.Text = $"当前启动器数据目录：{Path.Combine(currentBaseDir, "PCL")}";
+            }
+
+            chkAppData.Content = $"2. 用户级运行数据（%APPDATA%\\PCL，现有 {s.CurrentAppDataFileCount} 个文件）";
+            txtAppDataDetail.Text = s.BackupAppDataPclDirs.Count > 0
+                ? $"路径：{s.CurrentAppDataPclDir}；同时发现备份目录 {s.BackupAppDataPclDirs[0]}，将自动补全缺失运行库。"
+                : $"路径：{s.CurrentAppDataPclDir}（将直接复用，包含 authlib-injector.jar / config.json / lib*.dll）。";
+
+            chkRegistryAndMc.Content = $"3. 注册表与 Minecraft 游戏目录（发现 {s.McFolders.Count} 个有效目录）";
+            var mcLines = new List<string> { s.RegistryLoginSummary };
+            foreach (var mc in s.McFolders) mcLines.Add("  • " + mc.DisplayText);
+            if (s.DeadRegisteredMcFolders.Count > 0) {
+                mcLines.Add($"  • 检测到 {s.DeadRegisteredMcFolders.Count} 个已失效登记路径：{string.Join("，", s.DeadRegisteredMcFolders)}");
+                chkCleanDeadMc.Visibility = Visibility.Visible;
+            } else {
+                chkCleanDeadMc.Visibility = Visibility.Collapsed;
+            }
+            if (s.FoundRegBackupFiles.Count > 0) {
+                mcLines.Add($"  • 发现注册表备份文件：{s.FoundRegBackupFiles[0]}");
+            }
+            txtMcDetail.Text = string.Join(Environment.NewLine, mcLines);
+
+            chkJava.Content = $"4. Java 运行环境（扫描到 {s.ValidJavaPaths.Count} 个有效 JDK/JRE）";
+            var jLines = s.ValidJavaPaths.Take(8).Select(p => "  • " + p).ToList();
+            if (s.ValidJavaPaths.Count > 8) jLines.Add($"  • ……共 {s.ValidJavaPaths.Count} 个");
+            if (s.DeadJavaCount > 0) jLines.Add($"  • 将自动清理原注册表中 {s.DeadJavaCount} 条已失效的 Java 路径缓存");
+            if (jLines.Count == 0) jLines.Add("  • 未检测到本地 Java，启动后可由 PCL 自动下载或扫描");
+            txtJavaDetail.Text = string.Join(Environment.NewLine, jLines);
+        }
+
+        btnRescan.Click += (_, _) => {
+            Populate(AutoMigrationService.BroadScan(currentBaseDir));
+        };
+
+        btnSkip.Click += (_, _) => {
+            AutoMigrationService.MarkMigrationHandled(currentBaseDir);
+            win.Close();
+        };
+
+        btnRun.Click += (_, _) => {
+            try {
+                var opts = new AutoMigrationService.MigrationOptions {
+                    SyncPclDir = chkPclDir.IsChecked == true,
+                    SelectedSourcePclDir = comboPclDir.SelectedItem as string,
+                    SyncAppDataPcl = chkAppData.IsChecked == true,
+                    SyncMcFoldersAndRegistry = chkRegistryAndMc.IsChecked == true,
+                    CleanDeadMcFolders = chkCleanDeadMc.IsChecked == true,
+                    SyncJavaPaths = chkJava.IsChecked == true
+                };
+                string report = AutoMigrationService.ExecuteMigration(currentScan, opts, currentBaseDir);
+                migrated = true;
+                MessageBox.Show(win, report, "自动迁移完成", MessageBoxButton.OK, MessageBoxImage.Information);
+                win.Close();
+            } catch (Exception ex) {
+                MessageBox.Show(win, $"迁移过程出错：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        };
+
+        Populate(scan);
+        win.Content = root;
+        win.ShowDialog();
+        return migrated;
     }
 
     private static Window CreateBaseWindow(Window? owner, string title, double width, double height) {
