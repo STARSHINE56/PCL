@@ -174,7 +174,7 @@ Public Class PageOtherTest
         MemoryOptimize(ShowHint)
     End Sub
     Public Shared Function GetRandomCave() As String
-        Return "STARSHINE Launcher 已在后台自动启用最快下载源优选与跨实例服务器同步。"
+        Return "SHL 已在后台自动启用最快下载源优选与跨实例服务器同步。"
     End Function
     Public Shared Function GetRandomHint() As String
         Return "每次启动游戏前，SHL 都会自动为你保存轻量配置快照并预检模组前置冲突。"

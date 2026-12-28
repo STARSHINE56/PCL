@@ -265,7 +265,7 @@ Friend Module ModSecret
                              _pendingUpdateRelease = Nothing
                              _isUpdateBusy = False
                              SetInlineUpdateButtonText("检查更新", "检查 SHL 更新",
-                                 $"STARSHINE Launcher (SHL) v{res.CurrentVersion} · 当前已是最新版本（远端最新：{res.LatestTag}）。")
+                                 $"SHL v{res.CurrentVersion} · 当前已是最新版本（远端最新：{res.LatestTag}）。")
                              Hint($"当前已是最新版本（SHL v{res.CurrentVersion}）！", HintType.Green)
                              Return
                          End If

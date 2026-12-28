@@ -1101,7 +1101,7 @@ public static class ToolboxDialogs {
                 }
             }
             var dlg = new OpenFileDialog {
-                Title = "选择原版 STARSHINE Launcher.exe（用于增量同步其同目录 SHL 配置/背景/音乐）",
+                Title = "选择旧版启动器可执行文件（用于增量同步其同目录配置/背景/音乐）",
                 Filter = "旧版启动器 可执行文件 (*.exe)|*.exe|所有文件 (*.*)|*.*"
             };
             if (dlg.ShowDialog(win) == true) {

@@ -9,10 +9,10 @@
     <local:MyScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" x:Name="PanBack">
         <StackPanel x:Name="PanMain" Margin="25,10">
 
-            <local:MyCard Margin="0,15,0,15" Title="STARSHINE Launcher 智能自动化引擎">
+            <local:MyCard Margin="0,15,0,15" Title="SHL 智能自动化引擎">
                 <StackPanel Margin="25,40,25,18">
                     <local:MyHint x:Name="HintAutoStatus" Theme="Blue" IsWarn="False" Margin="0,0,0,12"
-                                  Text="STARSHINE Launcher (SHL) v1.0.2 · 后台全自动优化已启用，所有开关与配置修改即自动保存。" />
+                                  Text="SHL v1.0.2 · 后台全自动优化已启用，所有开关与配置修改即自动保存。" />
 
                     <local:MyCheckBox x:Name="CheckAutoMirror" Height="26"
                                       Text="启动时自动测速并优选最快下载源（同时无密钥自动走 MCIM 高速镜像防 403）" />
@@ -33,7 +33,7 @@
                         <local:MyButton x:Name="BtnLauncherImport" Text="外部启动器与 .mrpack 整合包导入" MinWidth="220" Height="35" Padding="15,0" Margin="0,0,14,0" ColorType="Highlight"
                                         ToolTip="导入 Axolotl / Modrinth / Prism / MultiMC / HMCL 实例、全量并发拉取 .mrpack 整合包或查看互通状态" />
                         <local:MyButton x:Name="BtnCheckGithubUpdate" Text="检查 SHL 更新" MinWidth="145" Height="35" Padding="15,0"
-                                        ToolTip="通过免限流通道检查 STARSHINE Launcher 最新版本并一键平滑覆盖重启" />
+                                        ToolTip="通过免限流通道检查 SHL 最新版本并一键平滑覆盖重启" />
                     </WrapPanel>
                 </StackPanel>
             </local:MyCard>

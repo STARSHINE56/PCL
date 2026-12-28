@@ -170,7 +170,8 @@ RetryCacheCheck:
                 End Try
             End If
             '将已有的 PCL 窗口拖出来
-            Dim WindowHwnd As IntPtr = FindWindow(Nothing, "STARSHINE Launcher")
+            Dim WindowHwnd As IntPtr = FindWindow(Nothing, "SHL")
+            If WindowHwnd = IntPtr.Zero Then WindowHwnd = FindWindow(Nothing, "STARSHINE Launcher")
             If WindowHwnd = IntPtr.Zero Then WindowHwnd = FindWindow(Nothing, "Plain Craft Launcher　")
             If WindowHwnd = IntPtr.Zero Then WindowHwnd = FindWindow(Nothing, "Plain Craft Launcher 2　")
             If WindowHwnd <> IntPtr.Zero Then ShowWindowToTop(WindowHwnd)

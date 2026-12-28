@@ -1,17 +1,31 @@
-# Plain Craft Launcher
+# STARSHINE Launcher
 
-[![Stars](https://img.shields.io/github/stars/Meloong-Git/PCL?style=flat&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZlcnNpb249IjEiIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiI+PHBhdGggZD0iTTggLjI1YS43NS43NSAwIDAgMSAuNjczLjQxOGwxLjg4MiAzLjgxNSA0LjIxLjYxMmEuNzUuNzUgMCAwIDEgLjQxNiAxLjI3OWwtMy4wNDYgMi45Ny43MTkgNC4xOTJhLjc1MS43NTEgMCAwIDEtMS4wODguNzkxTDggMTIuMzQ3bC0zLjc2NiAxLjk4YS43NS43NSAwIDAgMS0xLjA4OC0uNzlsLjcyLTQuMTk0TC44MTggNi4zNzRhLjc1Ljc1IDAgMCAxIC40MTYtMS4yOGw0LjIxLS42MTFMNy4zMjcuNjY4QS43NS43NSAwIDAgMSA4IC4yNVoiIGZpbGw9IiNlYWM1NGYiLz48L3N2Zz4=&logoSize=auto&label=Stars&labelColor=444444&color=eac54f)](https://github.com/Meloong-Git/PCL/)
-[![Issues](https://img.shields.io/github/issues/Meloong-Git/PCL?style=flat&label=Issues&labelColor=444444&color=1F883D)](https://github.com/Meloong-Git/PCL/issues)
-[![哔哩哔哩](https://img.shields.io/badge/动态-BiliBili-00A4DB?style=flat&labelColor=444444&logoSize=auto)](https://space.bilibili.com/11343203/dynamic)
-[![爱发电](https://img.shields.io/badge/赞助-爱发电-946ce6?style=flat&labelColor=444444&logoSize=auto)](https://meloong.com/afd/a/LTCat)
+[![Release](https://img.shields.io/github/v/release/STARSHINE56/PCL?style=flat&label=Release&color=1F883D)](https://github.com/STARSHINE56/PCL/releases/latest)
+[![Issues](https://img.shields.io/github/issues/STARSHINE56/PCL?style=flat&label=Issues)](https://github.com/STARSHINE56/PCL/issues)
 
-包含 PCL 的大部分源代码，包括 UI 库、动画模块、下载模块、Minecraft 启动模块等！<br/>
-代码并不是实时更新的，它会在每次 PCL 发布更新时同步一次。<br/>
-非常感谢社区的大力支持！
+**SHL**（STARSHINE Launcher）是一款简洁、高效的 Minecraft Java 版启动器，支持原有游戏环境无缝衔接、后台全自动优化与多启动器整合包导入。
 
-<br/>
+## 下载使用
 
-### 相关资源
-- [PCL 下载](https://meloong.com/pcl)：下载可免费使用的正式版 PCL！
-- [PCL 功能投票](https://github.com/Meloong-Git/PCL/discussions/2)：来参加投票吧，开发者会优先处理票数较高的项目！
-- [帮助文档库](https://github.com/LTCatt/PCL2Help)：PCL 内置帮助文档的存储库
+前往 **[Releases 页面](https://github.com/STARSHINE56/PCL/releases/latest)** 下载最新单文件程序 `SHL.exe`，在 Windows 10 / 11（`.NET Framework 4.8`）下直接运行即可。
+
+## 核心特性
+
+- **无缝环境衔接**：首次启动自动识别并导入本机已有 `.minecraft` 目录、版本配置、Java 运行时与独立加密账号凭据。
+- **后台自动化引擎**：自动测速优选下载源（无密钥自动切换 MCIM 镜像）、跨实例同步服务器列表与常用键位设置、空闲清理过期日志与临时缓存。
+- **模组预检与快照**：启动游戏前自动保存轻量配置快照，并预检模组缺失前置、重复文件与不兼容冲突。
+- **多生态实例导入**：支持 `.mrpack` 整合包远程模组并发拉取，以及 Prism、MultiMC、HMCL、Modrinth App、Axolotl 本地实例导入。
+- **登录与界面体验**：支持微软正版登录、LittleSkin 快捷接入与 Yggdrasil Connect 网页授权；内置 15 套主题配色与免限流一键平滑更新。
+
+## 构建说明
+
+- 环境要求：Windows 10/11、Visual Studio 2022（含 `.NET 桌面开发` 工作负载，目标框架 `.NET Framework 4.8`）
+- 命令行构建：
+  ```powershell
+  dotnet restore PCLCS\PCLCS.csproj
+  msbuild "Plain Craft Launcher 2\Plain Craft Launcher 2.vbproj" -p:Configuration=Release
+  ```
+
+## 许可证
+
+本项目遵循 [LICENCE](./LICENCE) 中的开源许可协议。

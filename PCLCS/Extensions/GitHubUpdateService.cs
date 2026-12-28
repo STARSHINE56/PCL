@@ -14,14 +14,15 @@ using Newtonsoft.Json.Linq;
 namespace PCLCS;
 
 /// <summary>
-/// 免 API 速率限制（无 60 次/小时 403 限制）的 STARSHINE Launcher 自动检查更新与平滑自替换重启服务：
+/// 免 API 速率限制（无 60 次/小时 403 限制）的 SHL 自动检查更新与平滑自替换重启服务：
 /// 优先通过 GitHub Web Atom Feed (releases.atom) 与镜像通道获取最新版本，彻底规避 api.github.com 403 Rate Limit。
 /// </summary>
 public static class GitHubUpdateService {
 
     public const string CurrentEnhancedVersion = "1.0.2";
     public const string RepoOwnerAndName = "STARSHINE56/PCL";
-    public const string PrimaryAssetFileName = "STARSHINE.Launcher.exe";
+    public const string PrimaryAssetFileName = "SHL.exe";
+    public const string FallbackAssetFileName = "STARSHINE.Launcher.exe";
     public const string LegacyAssetFileName = "Plain.Craft.Launcher.2.exe";
 
     private static readonly HttpClient Http = CreateClient();
@@ -32,7 +33,7 @@ public static class GitHubUpdateService {
             AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate
         };
         var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(25) };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) STARSHINE-Launcher/1.0.2");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) SHL/1.0.2");
         return client;
     }
 
@@ -88,7 +89,7 @@ public static class GitHubUpdateService {
                 var m = Regex.Match(finalUri, @"/releases/tag/([^/?#]+)", RegexOptions.IgnoreCase);
                 if (m.Success) {
                     string tag = Uri.UnescapeDataString(m.Groups[1].Value);
-                    return BuildResultFromTag(tag, $"STARSHINE Launcher {tag}", "已通过免限流通道检测到版本信息。", "");
+                    return BuildResultFromTag(tag, $"SHL {tag}", "已通过免限流通道检测到版本信息。", "");
                 }
             } catch (Exception ex) {
                 errors.Add(ex.Message);
@@ -202,9 +203,12 @@ public static class GitHubUpdateService {
         if (tagMatch.Success) {
             string tag = tagMatch.Groups[1].Value;
             string primary = $"https://github.com/{RepoOwnerAndName}/releases/download/{tag}/{PrimaryAssetFileName}";
+            string fallback = $"https://github.com/{RepoOwnerAndName}/releases/download/{tag}/{FallbackAssetFileName}";
             string legacy = $"https://github.com/{RepoOwnerAndName}/releases/download/{tag}/{LegacyAssetFileName}";
             candidateUrls.Add("https://ghfast.top/" + primary);
             candidateUrls.Add(primary);
+            candidateUrls.Add("https://ghfast.top/" + fallback);
+            candidateUrls.Add(fallback);
             candidateUrls.Add("https://ghfast.top/" + legacy);
             candidateUrls.Add(legacy);
         } else {
@@ -213,7 +217,7 @@ public static class GitHubUpdateService {
         }
 
         using var dlClient = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
-        dlClient.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) STARSHINE-Launcher/1.0.2");
+        dlClient.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) SHL/1.0.2");
 
         Exception? lastErr = null;
         foreach (string url in candidateUrls.Distinct(StringComparer.OrdinalIgnoreCase)) {
@@ -236,9 +240,9 @@ public static class GitHubUpdateService {
                         readTotal += read;
                         if (total.HasValue && total.Value > 0) {
                             double pct = readTotal * 100.0 / total.Value;
-                            progress?.Report($"正在下载 STARSHINE Launcher 新版本：{pct:F1}%（{WorldAndScreenshotService.FormatBytes(readTotal)} / {WorldAndScreenshotService.FormatBytes(total.Value)}）");
+                            progress?.Report($"正在下载 SHL 新版本：{pct:F1}%（{WorldAndScreenshotService.FormatBytes(readTotal)} / {WorldAndScreenshotService.FormatBytes(total.Value)}）");
                         } else {
-                            progress?.Report($"正在下载 STARSHINE Launcher 新版本：{WorldAndScreenshotService.FormatBytes(readTotal)}");
+                            progress?.Report($"正在下载 SHL 新版本：{WorldAndScreenshotService.FormatBytes(readTotal)}");
                         }
                     }
                 }
@@ -254,7 +258,7 @@ public static class GitHubUpdateService {
                     }
                 }
 
-                progress?.Report("新版本校验通过，正在自动替换并重启 STARSHINE Launcher……");
+                progress?.Report("新版本校验通过，正在自动替换并重启 SHL……");
                 return destPath;
             } catch (OperationCanceledException) {
                 TryDelete(destPath);

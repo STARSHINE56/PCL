@@ -16,7 +16,7 @@ public static class Configs {
 
     public static readonly ConfigEntry<bool> HintModifyInstanceWarning = new("HintModifyInstanceWarning", false);
 
-    // STARSHINE Launcher (SHL) 智能自动化配置（默认开启、输入即自动保存）
+    // SHL 智能自动化配置（默认开启、输入即自动保存）
 
     public static readonly ConfigEntry<string> AiApiBaseUrl = new("EnhancedAiApiBaseUrl", "https://api.openai.com/v1");
     public static readonly ConfigEntry<string> AiApiKey = new("EnhancedAiApiKey", "");

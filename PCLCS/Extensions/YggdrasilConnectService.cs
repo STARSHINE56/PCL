@@ -26,7 +26,7 @@ public static class YggdrasilConnectService {
 
     private static HttpClient CreateClient() {
         var c = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
-        c.DefaultRequestHeaders.UserAgent.ParseAdd("STARSHINE-Launcher/1.0.2");
+        c.DefaultRequestHeaders.UserAgent.ParseAdd("SHL/1.0.2");
         return c;
     }
 
@@ -157,7 +157,7 @@ public static class YggdrasilConnectService {
         string? err = ctx.Request.QueryString["error"];
 
         string html = string.IsNullOrEmpty(err) && !string.IsNullOrEmpty(code)
-            ? "<html><meta charset='utf-8'><body style='font-family:sans-serif;text-align:center;padding:48px'><h2>授权成功</h2><p>已返回 STARSHINE Launcher完成登录，现在可以关闭此标签页。</p></body></html>"
+            ? "<html><meta charset='utf-8'><body style='font-family:sans-serif;text-align:center;padding:48px'><h2>授权成功</h2><p>已返回 SHL 完成登录，现在可以关闭此标签页。</p></body></html>"
             : $"<html><meta charset='utf-8'><body style='font-family:sans-serif;text-align:center;padding:48px'><h2>授权未完成</h2><p>{WebUtility.HtmlEncode(err ?? "未获取到授权码")}</p></body></html>";
         byte[] htmlBytes = Encoding.UTF8.GetBytes(html);
         ctx.Response.ContentType = "text/html; charset=utf-8";

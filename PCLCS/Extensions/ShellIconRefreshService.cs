@@ -58,7 +58,7 @@ public static class ShellIconRefreshService {
             string fullExe = Path.GetFullPath(currentExePath);
             string? exeDir = Path.GetDirectoryName(fullExe);
 
-            // 1. 扫描桌面与开始菜单中指向本 EXE 的快捷方式 (.lnk)，刷新其 IconLocation（若旧快捷方式名为 PCL/Plain Craft 则同步更名为 STARSHINE Launcher）
+            // 1. 扫描桌面与开始菜单中指向本 EXE 的快捷方式 (.lnk)，刷新其 IconLocation（若旧快捷方式名为 PCL/Plain Craft/STARSHINE Launcher 则同步更名为 SHL）
             string[] shortcutFolders = {
                 Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
                 Environment.GetFolderPath(Environment.SpecialFolder.Programs)
@@ -81,7 +81,7 @@ public static class ShellIconRefreshService {
 
             // 3. 调用系统内置 ie4uinit.exe 触发 Windows 10/11 桌面图标缓存重载（每个版本首次启动或覆盖更新后触发一次）
             string markerDir = Path.Combine(exeDir ?? AppDomain.CurrentDomain.BaseDirectory, "PCL");
-            string markerFile = Path.Combine(markerDir, ".icon_refreshed_" + GitHubUpdateService.CurrentEnhancedVersion);
+            string markerFile = Path.Combine(markerDir, ".shl_icon_refreshed_" + GitHubUpdateService.CurrentEnhancedVersion);
             if (forceIe4uinit || !File.Exists(markerFile)) {
                 Directory.CreateDirectory(markerDir);
                 File.WriteAllText(markerFile, DateTime.Now.ToString("O"));
@@ -113,18 +113,19 @@ public static class ShellIconRefreshService {
                     continue;
                 }
 
-                // 该快捷方式确实指向当前运行的 STARSHINE Launcher，强制刷新图标位置与描述
+                // 该快捷方式确实指向当前运行的 SHL，强制刷新图标位置与描述
                 scType.InvokeMember("IconLocation", BindingFlags.SetProperty, null, shortcut, new object[] { fullExe + ",0" });
-                scType.InvokeMember("Description", BindingFlags.SetProperty, null, shortcut, new object[] { "STARSHINE Launcher (SHL)" });
+                scType.InvokeMember("Description", BindingFlags.SetProperty, null, shortcut, new object[] { "SHL" });
                 scType.InvokeMember("Save", BindingFlags.InvokeMethod, null, shortcut, null);
 
                 string finalLnkPath = lnkPath;
                 string baseName = Path.GetFileNameWithoutExtension(lnkPath);
                 if (baseName.IndexOf("Plain Craft", StringComparison.OrdinalIgnoreCase) >= 0 ||
                     baseName.IndexOf("Plain.Craft", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    baseName.IndexOf("STARSHINE", StringComparison.OrdinalIgnoreCase) >= 0 ||
                     baseName.Equals("PCL", StringComparison.OrdinalIgnoreCase) ||
                     baseName.Equals("PCL2", StringComparison.OrdinalIgnoreCase)) {
-                    string renamedPath = Path.Combine(folder, "STARSHINE Launcher.lnk");
+                    string renamedPath = Path.Combine(folder, "SHL.lnk");
                     if (!File.Exists(renamedPath)) {
                         File.Move(lnkPath, renamedPath);
                         finalLnkPath = renamedPath;

@@ -281,7 +281,7 @@ Public Class FormMain
         '输出更新日志
         RunInNewThread(
         Sub()
-            If MyMsgBox(Content, "STARSHINE Launcher 已更新至 " & VersionDisplay, "确定", "完整更新日志") = 2 Then
+            If MyMsgBox(Content, "SHL 已更新至 " & VersionDisplay, "确定", "完整更新日志") = 2 Then
                 OpenWebsite("https://github.com/STARSHINE56/PCL/releases")
             End If
         End Sub, "UpdateLog Output")
