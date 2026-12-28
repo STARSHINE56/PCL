@@ -2194,7 +2194,7 @@ IgnoreCustomSkin:
                          Dim depScan = ModDependencyChecker.AnalyzeMods(indieDir)
                          Dim errCount As Integer = depScan.Issues.Where(Function(i) i.Severity = ModDependencyChecker.IssueSeverity.Error).Count()
                          If errCount > 0 Then
-                             Hint($"SHL 启动预检提示：检测到 {errCount} 项模组缺失前置或重复安装，若启动异常可在版本设置查看详情。", HintType.Yellow)
+                             Hint($"SHL 启动预检提示：检测到 {errCount} 项模组缺失前置或重复安装，若启动异常可在版本设置查看详情。", HintType.Red)
                          End If
                      End Sub)
         End If
