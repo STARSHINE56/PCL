@@ -1,4 +1,4 @@
-Imports System.ComponentModel
+﻿Imports System.ComponentModel
 Imports System.Windows.Interop
 
 Public Class FormMain
@@ -361,9 +361,13 @@ Public Class FormMain
         EndProgram(True)
     End Sub
 
-    '移动
+    '移动与双击最大化
     Private Sub FormDragMove(sender As Object, e As MouseButtonEventArgs) Handles PanTitle.MouseLeftButtonDown, PanMsg.MouseLeftButtonDown
         On Error Resume Next
+        If sender Is PanTitle AndAlso e.ClickCount = 2 AndAlso sender.IsMouseDirectlyOver Then
+            ToggleWindowMaximize()
+            Return
+        End If
         If sender.IsMouseDirectlyOver Then DragMove()
     End Sub
 
@@ -373,7 +377,7 @@ Public Class FormMain
     ''' </summary>
     Public IsSizeSaveable As Boolean = False
     Private Sub FormMain_SizeChanged() Handles Me.SizeChanged, Me.Loaded
-        If IsSizeSaveable Then
+        If IsSizeSaveable AndAlso WindowState = WindowState.Normal Then
             Settings.Set("WindowHeight", Height)
             Settings.Set("WindowWidth", Width)
         End If
@@ -382,7 +386,33 @@ Public Class FormMain
         PanForm.Height = BorderForm.ActualHeight + 0.001
         PanMain.Width = PanForm.Width
         PanMain.Height = Math.Max(0, PanForm.Height - PanTitle.ActualHeight)
-        If WindowState = WindowState.Maximized Then WindowState = WindowState.Normal '修复 #1938
+    End Sub
+
+    '最大化与还原
+    Private Sub ToggleWindowMaximize()
+        WindowState = If(WindowState = WindowState.Maximized, WindowState.Normal, WindowState.Maximized)
+    End Sub
+    Private Sub BtnTitleMax_Click() Handles BtnTitleMax.Click
+        ToggleWindowMaximize()
+    End Sub
+    Private Sub FormMain_StateChanged(sender As Object, e As EventArgs) Handles Me.StateChanged
+        If WindowState = WindowState.Maximized Then
+            MaxHeight = SystemParameters.WorkArea.Height
+            MaxWidth = SystemParameters.WorkArea.Width
+            PanBack.Margin = New Thickness(0)
+            BorderForm.Margin = New Thickness(0)
+            RectForm.RadiusX = 0
+            RectForm.RadiusY = 0
+            BtnTitleMax.Logo = "F1 M3,0 H14 V11 H12 V2 H3 Z M0,3 H11 V14 H0 Z M2,5 V12 H9 V5 Z"
+        ElseIf WindowState = WindowState.Normal Then
+            MaxHeight = Double.PositiveInfinity
+            MaxWidth = Double.PositiveInfinity
+            PanBack.Margin = New Thickness(10)
+            BorderForm.Margin = New Thickness(8)
+            RectForm.RadiusX = 12
+            RectForm.RadiusY = 12
+            BtnTitleMax.Logo = "F1 M0,0 H14 V14 H0 Z M2,2 V12 H12 V2 Z"
+        End If
     End Sub
 
     '最小化

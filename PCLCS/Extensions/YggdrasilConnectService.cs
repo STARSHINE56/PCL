@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Net;
@@ -26,7 +26,7 @@ public static class YggdrasilConnectService {
 
     private static HttpClient CreateClient() {
         var c = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
-        c.DefaultRequestHeaders.UserAgent.ParseAdd("SHL/1.0.2");
+        c.DefaultRequestHeaders.UserAgent.ParseAdd("SHL/1.0.3");
         return c;
     }
 

@@ -1,4 +1,4 @@
-'由于包含加解密等安全信息，本文件中的部分代码已被删除
+﻿'由于包含加解密等安全信息，本文件中的部分代码已被删除
 
 Friend Module ModSecret
 
@@ -74,84 +74,176 @@ Friend Module ModSecret
     Public ColorSemiTransparent As New MyColor(1, Color8)
 
     Public ThemeNow As Integer = -1
+    Public ThemeDarkNow As Boolean = False
     Public ColorHue As Integer = 210, ColorSat As Integer = 85, ColorLightAdjust As Integer = 0, ColorHueTopbarDelta As OneOf(Of Integer, Integer()) = 0
     Public ThemeDontClick As Integer = 0
 
+    Public Function IsDarkModeActive() As Boolean
+        Try
+            Dim mode As Integer = Settings.Get(Of Integer)("UiDarkMode")
+            If mode = 2 Then Return True
+            If mode = 1 Then Return False
+            Dim regVal = Microsoft.Win32.Registry.GetValue("HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", 1)
+            If regVal IsNot Nothing AndAlso Convert.ToInt32(regVal) = 0 Then Return True
+        Catch
+        End Try
+        Return False
+    End Function
+
+    Public Function IsReduceTransparencyActive() As Boolean
+        Try
+            If SystemParameters.HighContrast Then Return True
+            Dim regVal = Microsoft.Win32.Registry.GetValue("HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency", 1)
+            If regVal IsNot Nothing AndAlso Convert.ToInt32(regVal) = 0 Then Return True
+        Catch
+        End Try
+        Return False
+    End Function
+
     Public Sub ThemeRefresh(Optional NewTheme As Integer = -1)
         Try
-            If ThemeNow = NewTheme AndAlso NewTheme >= 0 AndAlso NewTheme <> 14 Then Return
+            Dim IsDark As Boolean = IsDarkModeActive()
+            Dim ReduceTransparency As Boolean = IsReduceTransparencyActive()
+            If ThemeNow = NewTheme AndAlso ThemeDarkNow = IsDark AndAlso NewTheme >= 0 AndAlso NewTheme <> 14 Then Return
             If NewTheme >= 0 Then ThemeNow = NewTheme
+            ThemeDarkNow = IsDark
 
             Select Case ThemeNow
                 Case 0 '龙猫蓝
-                    ColorHue = 210 : ColorSat = 85 : ColorLightAdjust = 0 : ColorHueTopbarDelta = 0
+                    ColorHue = 216 : ColorSat = 85 : ColorLightAdjust = 0 : ColorHueTopbarDelta = 0
                 Case 1 '甜柠青
                     ColorHue = 185 : ColorSat = 80 : ColorLightAdjust = -4 : ColorHueTopbarDelta = 10
                 Case 2 '小草绿
-                    ColorHue = 125 : ColorSat = 55 : ColorLightAdjust = -4 : ColorHueTopbarDelta = 12
+                    ColorHue = 135 : ColorSat = 58 : ColorLightAdjust = -4 : ColorHueTopbarDelta = 12
                 Case 3 '菠萝黄
-                    ColorHue = 46 : ColorSat = 85 : ColorLightAdjust = -6 : ColorHueTopbarDelta = 12
+                    ColorHue = 42 : ColorSat = 85 : ColorLightAdjust = -8 : ColorHueTopbarDelta = 12
                 Case 4 '橡木棕
                     ColorHue = 28 : ColorSat = 55 : ColorLightAdjust = -4 : ColorHueTopbarDelta = 8
                 Case 5 '玄素黑
-                    ColorHue = 210 : ColorSat = 5 : ColorLightAdjust = -10 : ColorHueTopbarDelta = 0
+                    ColorHue = 215 : ColorSat = 8 : ColorLightAdjust = -10 : ColorHueTopbarDelta = 0
                 Case 6 '铁杆粉
-                    ColorHue = 340 : ColorSat = 80 : ColorLightAdjust = 4 : ColorHueTopbarDelta = 15
+                    ColorHue = 340 : ColorSat = 78 : ColorLightAdjust = 0 : ColorHueTopbarDelta = 15
                 Case 7 '神秘紫
-                    ColorHue = 270 : ColorSat = 70 : ColorLightAdjust = 0 : ColorHueTopbarDelta = 15
+                    ColorHue = 265 : ColorSat = 70 : ColorLightAdjust = 0 : ColorHueTopbarDelta = 15
                 Case 8 '秋仪金
-                    ColorHue = 42 : ColorSat = 85 : ColorLightAdjust = -4 : ColorHueTopbarDelta = 18
+                    ColorHue = 38 : ColorSat = 82 : ColorLightAdjust = -6 : ColorHueTopbarDelta = 18
                 Case 9 '活跃橙
-                    ColorHue = 22 : ColorSat = 88 : ColorLightAdjust = -2 : ColorHueTopbarDelta = 15
+                    ColorHue = 22 : ColorSat = 86 : ColorLightAdjust = -4 : ColorHueTopbarDelta = 15
                 Case 10 '跳票红
-                    ColorHue = 2 : ColorSat = 80 : ColorLightAdjust = -2 : ColorHueTopbarDelta = 12
+                    ColorHue = 4 : ColorSat = 78 : ColorLightAdjust = -2 : ColorHueTopbarDelta = 12
                 Case 11 '极客蓝
-                    ColorHue = 225 : ColorSat = 88 : ColorLightAdjust = -6 : ColorHueTopbarDelta = 25
+                    ColorHue = 225 : ColorSat = 86 : ColorLightAdjust = -6 : ColorHueTopbarDelta = 25
                 Case 12 '滑稽彩
-                    ColorHue = 48 : ColorSat = 90 : ColorLightAdjust = -5 : ColorHueTopbarDelta = New Integer() {-35, 0, 35}
+                    ColorHue = 48 : ColorSat = 85 : ColorLightAdjust = -8 : ColorHueTopbarDelta = New Integer() {-35, 0, 35}
                 Case 13 '欧皇彩
-                    ColorHue = 38 : ColorSat = 90 : ColorLightAdjust = -4 : ColorHueTopbarDelta = New Integer() {-25, 0, 45}
+                    ColorHue = 38 : ColorSat = 85 : ColorLightAdjust = -6 : ColorHueTopbarDelta = New Integer() {-25, 0, 45}
                 Case 14 '自定义
                     ColorHue = Settings.Get(Of Integer)("UiLauncherHue")
                     ColorSat = Settings.Get(Of Integer)("UiLauncherSat")
                     ColorLightAdjust = Settings.Get(Of Integer)("UiLauncherLight") - 20
                     ColorHueTopbarDelta = Settings.Get(Of Integer)("UiLauncherDelta") - 90
                 Case Else
-                    ColorHue = 210 : ColorSat = 85 : ColorLightAdjust = 0 : ColorHueTopbarDelta = 0
+                    ColorHue = 216 : ColorSat = 85 : ColorLightAdjust = 0 : ColorHueTopbarDelta = 0
             End Select
 
-            Color1 = New MyColor().FromHSL2(ColorHue, ColorSat * 0.2, 25 + ColorLightAdjust * 0.3)
-            Color2 = New MyColor().FromHSL2(ColorHue, ColorSat, 45 + ColorLightAdjust)
-            Color3 = New MyColor().FromHSL2(ColorHue, ColorSat, 55 + ColorLightAdjust)
-            Color4 = New MyColor().FromHSL2(ColorHue, ColorSat, 65 + ColorLightAdjust)
-            Color5 = New MyColor().FromHSL2(ColorHue, ColorSat, 80 + ColorLightAdjust * 0.4)
-            Color6 = New MyColor().FromHSL2(ColorHue, ColorSat, 91 + ColorLightAdjust * 0.1)
-            Color7 = New MyColor().FromHSL2(ColorHue, ColorSat, 95)
-            Color8 = New MyColor().FromHSL2(ColorHue, ColorSat, 97)
-            ColorBg0 = Color4 * 0.4 + Color5 * 0.4 + ColorGray4 * 0.2
-            ColorBg1 = New MyColor(190, Color7)
+            Dim Res = Application.Current.Resources
+            If IsDark Then
+                '星辰深色语义色板（确保文字与卡片对比度 >= 4.5:1）
+                Color1 = New MyColor(243, 245, 249)
+                Color2 = New MyColor().FromHSL2(ColorHue, Math.Min(ColorSat, 85), 68)
+                Color3 = New MyColor().FromHSL2(ColorHue, Math.Min(ColorSat, 88), 60)
+                Color4 = New MyColor().FromHSL2(ColorHue, Math.Min(ColorSat, 75), 46)
+                Color5 = New MyColor(56, 68, 92)
+                Color6 = New MyColor(37, 46, 63)
+                Color7 = New MyColor(34, 41, 56)
+                Color8 = New MyColor(26, 32, 44)
+                ColorBg0 = New MyColor(58, 69, 91)
+                ColorBg1 = New MyColor(210, 28, 34, 48)
+                ColorGray1 = New MyColor(229, 233, 242)
+                ColorGray2 = New MyColor(176, 184, 201)
+                ColorGray3 = New MyColor(154, 164, 181)
+                ColorGray4 = New MyColor(136, 147, 167)
+                ColorGray5 = New MyColor(58, 66, 82)
+                ColorGray6 = New MyColor(40, 48, 62)
+                ColorGray7 = New MyColor(31, 38, 51)
+                ColorGray8 = New MyColor(22, 27, 36)
+                Res("ColorBrushCardBackground") = New SolidColorBrush(If(ReduceTransparency, Color.FromRgb(22, 27, 36), Color.FromArgb(242, 22, 27, 36)))
+                Res("ColorBrushCardBorder") = New SolidColorBrush(If(SystemParameters.HighContrast, Color.FromArgb(140, 255, 255, 255), Color.FromArgb(32, 255, 255, 255)))
+                Res("ColorBrushPopupBackground") = New SolidColorBrush(Color.FromRgb(28, 34, 48))
+                Res("ColorBrushBackgroundTransparentSidebar") = New SolidColorBrush(If(ReduceTransparency, Color.FromRgb(18, 22, 32), Color.FromArgb(236, 18, 22, 32)))
+                Res("ColorBrushHalfWhite") = New SolidColorBrush(Color.FromArgb(36, 255, 255, 255))
+                Res("ColorBrushSemiWhite") = New SolidColorBrush(Color.FromArgb(56, 255, 255, 255))
+                Res("ColorBrushRedLight") = New SolidColorBrush(Color.FromRgb(248, 113, 113))
+                Res("ColorBrushRedDark") = New SolidColorBrush(Color.FromRgb(239, 68, 68))
+                Res("ColorBrushRedBack") = New SolidColorBrush(Color.FromArgb(56, 239, 68, 68))
+            Else
+                '浅色高对比语义色板（确保强调色与次要灰字对比度 >= 4.5:1）
+                Color1 = New MyColor().FromHSL2(ColorHue, ColorSat * 0.18, 16)
+                Color2 = New MyColor().FromHSL2(ColorHue, Math.Min(ColorSat, 88), Math.Min(42, 42 + ColorLightAdjust * 0.4))
+                Color3 = New MyColor().FromHSL2(ColorHue, Math.Min(ColorSat, 88), Math.Min(48, 48 + ColorLightAdjust * 0.4))
+                Color4 = New MyColor().FromHSL2(ColorHue, ColorSat, 60 + ColorLightAdjust * 0.4)
+                Color5 = New MyColor().FromHSL2(ColorHue, ColorSat, 78 + ColorLightAdjust * 0.3)
+                Color6 = New MyColor().FromHSL2(ColorHue, ColorSat, 90 + ColorLightAdjust * 0.1)
+                Color7 = New MyColor().FromHSL2(ColorHue, ColorSat, 94)
+                Color8 = New MyColor().FromHSL2(ColorHue, ColorSat, 97)
+                ColorGray1 = New MyColor(31, 36, 48)
+                ColorGray2 = New MyColor(75, 85, 101)
+                ColorGray3 = New MyColor(89, 98, 115)
+                ColorGray4 = New MyColor(99, 108, 125)
+                ColorGray5 = New MyColor(203, 210, 223)
+                ColorGray6 = New MyColor(230, 234, 242)
+                ColorGray7 = New MyColor(240, 242, 247)
+                ColorGray8 = New MyColor(246, 247, 251)
+                ColorBg0 = Color4 * 0.4 + Color5 * 0.4 + ColorGray4 * 0.2
+                ColorBg1 = New MyColor(204, Color7)
+                Res("ColorBrushCardBackground") = New SolidColorBrush(If(ReduceTransparency, Colors.White, Color.FromArgb(247, 255, 255, 255)))
+                Res("ColorBrushCardBorder") = New SolidColorBrush(If(SystemParameters.HighContrast, Color.FromArgb(140, 20, 24, 33), Color.FromArgb(26, 20, 24, 33)))
+                Res("ColorBrushPopupBackground") = New SolidColorBrush(Colors.White)
+                Res("ColorBrushBackgroundTransparentSidebar") = New SolidColorBrush(If(ReduceTransparency, Color.FromRgb(242, 244, 248), Color.FromArgb(238, 244, 246, 250)))
+                Res("ColorBrushHalfWhite") = New SolidColorBrush(Color.FromArgb(204, 255, 255, 255))
+                Res("ColorBrushSemiWhite") = New SolidColorBrush(Color.FromArgb(230, 255, 255, 255))
+                Res("ColorBrushRedLight") = New SolidColorBrush(Color.FromRgb(217, 45, 32))
+                Res("ColorBrushRedDark") = New SolidColorBrush(Color.FromRgb(180, 35, 24))
+                Res("ColorBrushRedBack") = New SolidColorBrush(Color.FromArgb(51, 217, 45, 32))
+            End If
 
             ColorSemiTransparent = New MyColor(1, Color8)
-            Application.Current.Resources("ColorBrush1") = New SolidColorBrush(Color1)
-            Application.Current.Resources("ColorBrush2") = New SolidColorBrush(Color2)
-            Application.Current.Resources("ColorBrush3") = New SolidColorBrush(Color3)
-            Application.Current.Resources("ColorBrush4") = New SolidColorBrush(Color4)
-            Application.Current.Resources("ColorBrush5") = New SolidColorBrush(Color5)
-            Application.Current.Resources("ColorBrush6") = New SolidColorBrush(Color6)
-            Application.Current.Resources("ColorBrush7") = New SolidColorBrush(Color7)
-            Application.Current.Resources("ColorBrush8") = New SolidColorBrush(Color8)
-            Application.Current.Resources("ColorBrushBg0") = New SolidColorBrush(ColorBg0)
-            Application.Current.Resources("ColorBrushBg1") = New SolidColorBrush(ColorBg1)
-            Application.Current.Resources("ColorObject1") = CType(Color1, Color)
-            Application.Current.Resources("ColorObject2") = CType(Color2, Color)
-            Application.Current.Resources("ColorObject3") = CType(Color3, Color)
-            Application.Current.Resources("ColorObject4") = CType(Color4, Color)
-            Application.Current.Resources("ColorObject5") = CType(Color5, Color)
-            Application.Current.Resources("ColorObject6") = CType(Color6, Color)
-            Application.Current.Resources("ColorObject7") = CType(Color7, Color)
-            Application.Current.Resources("ColorObject8") = CType(Color8, Color)
-            Application.Current.Resources("ColorObjectBg0") = CType(ColorBg0, Color)
-            Application.Current.Resources("ColorObjectBg1") = CType(ColorBg1, Color)
+            Res("ColorBrush1") = New SolidColorBrush(Color1)
+            Res("ColorBrush2") = New SolidColorBrush(Color2)
+            Res("ColorBrush3") = New SolidColorBrush(Color3)
+            Res("ColorBrush4") = New SolidColorBrush(Color4)
+            Res("ColorBrush5") = New SolidColorBrush(Color5)
+            Res("ColorBrush6") = New SolidColorBrush(Color6)
+            Res("ColorBrush7") = New SolidColorBrush(Color7)
+            Res("ColorBrush8") = New SolidColorBrush(Color8)
+            Res("ColorBrushBg0") = New SolidColorBrush(ColorBg0)
+            Res("ColorBrushBg1") = New SolidColorBrush(ColorBg1)
+            Res("ColorBrushGray1") = New SolidColorBrush(ColorGray1)
+            Res("ColorBrushGray2") = New SolidColorBrush(ColorGray2)
+            Res("ColorBrushGray3") = New SolidColorBrush(ColorGray3)
+            Res("ColorBrushGray4") = New SolidColorBrush(ColorGray4)
+            Res("ColorBrushGray5") = New SolidColorBrush(ColorGray5)
+            Res("ColorBrushGray6") = New SolidColorBrush(ColorGray6)
+            Res("ColorBrushGray7") = New SolidColorBrush(ColorGray7)
+            Res("ColorBrushGray8") = New SolidColorBrush(ColorGray8)
+            Res("ColorObject1") = CType(Color1, Color)
+            Res("ColorObject2") = CType(Color2, Color)
+            Res("ColorObject3") = CType(Color3, Color)
+            Res("ColorObject4") = CType(Color4, Color)
+            Res("ColorObject5") = CType(Color5, Color)
+            Res("ColorObject6") = CType(Color6, Color)
+            Res("ColorObject7") = CType(Color7, Color)
+            Res("ColorObject8") = CType(Color8, Color)
+            Res("ColorObjectBg0") = CType(ColorBg0, Color)
+            Res("ColorObjectBg1") = CType(ColorBg1, Color)
+            Res("ColorObjectGray1") = CType(ColorGray1, Color)
+            Res("ColorObjectGray2") = CType(ColorGray2, Color)
+            Res("ColorObjectGray3") = CType(ColorGray3, Color)
+            Res("ColorObjectGray4") = CType(ColorGray4, Color)
+            Res("ColorObjectGray5") = CType(ColorGray5, Color)
+            Res("ColorObjectGray6") = CType(ColorGray6, Color)
+            Res("ColorObjectGray7") = CType(ColorGray7, Color)
+            Res("ColorObjectGray8") = CType(ColorGray8, Color)
             ThemeRefreshMain()
         Catch ex As Exception
             Logger.Error(ex, "刷新主题颜色失败", LogBehavior.Toast)
@@ -161,23 +253,43 @@ Friend Module ModSecret
         RunInUi(
         Sub()
             If Not FrmMain.IsLoaded Then Return
-            '顶部条背景
+            Dim IsDark As Boolean = IsDarkModeActive()
+            '顶部条背景（深色采用星辰曜石渐变；浅色钳制亮度确保纯白文字对比度 >= 4.5:1）
             Dim Brush = New LinearGradientBrush With {.EndPoint = New Point(1, 0), .StartPoint = New Point(0, 0)}
             Dim Deltas = ColorHueTopbarDelta.Switch(Function(d) New Integer() {-d, 0, d}, Function(d) d)
-            Brush.GradientStops.Add(New GradientStop With {.Offset = 0, .Color = New MyColor().FromHSL2(ColorHue + Deltas(0), ColorSat, 48 + ColorLightAdjust)})
-            Brush.GradientStops.Add(New GradientStop With {.Offset = 0.5, .Color = New MyColor().FromHSL2(ColorHue + Deltas(1), ColorSat, 54 + ColorLightAdjust)})
-            Brush.GradientStops.Add(New GradientStop With {.Offset = 1, .Color = New MyColor().FromHSL2(ColorHue + Deltas(2), ColorSat, 48 + ColorLightAdjust)})
+            If IsDark Then
+                Brush.GradientStops.Add(New GradientStop With {.Offset = 0, .Color = New MyColor().FromHSL2(ColorHue + Deltas(0), Math.Min(ColorSat * 0.45, 36), 14)})
+                Brush.GradientStops.Add(New GradientStop With {.Offset = 0.5, .Color = New MyColor().FromHSL2(ColorHue + Deltas(1), Math.Min(ColorSat * 0.5, 40), 18)})
+                Brush.GradientStops.Add(New GradientStop With {.Offset = 1, .Color = New MyColor().FromHSL2(ColorHue + Deltas(2), Math.Min(ColorSat * 0.45, 36), 14)})
+            Else
+                Dim BaseL = Math.Max(34, Math.Min(42, 40 + ColorLightAdjust * 0.35))
+                Brush.GradientStops.Add(New GradientStop With {.Offset = 0, .Color = New MyColor().FromHSL2(ColorHue + Deltas(0), Math.Min(ColorSat, 85), BaseL - 2)})
+                Brush.GradientStops.Add(New GradientStop With {.Offset = 0.5, .Color = New MyColor().FromHSL2(ColorHue + Deltas(1), Math.Min(ColorSat, 85), BaseL + 2)})
+                Brush.GradientStops.Add(New GradientStop With {.Offset = 1, .Color = New MyColor().FromHSL2(ColorHue + Deltas(2), Math.Min(ColorSat, 85), BaseL - 2)})
+            End If
             FrmMain.PanTitle.Background = Brush
             FrmMain.PanTitle.Background.Freeze()
             '主页面背景
-            If Settings.Get(Of Boolean)("UiBackgroundColorful") Then
-                Brush = New LinearGradientBrush With {.EndPoint = New Point(0.1, 1), .StartPoint = New Point(0.9, 0)}
-                Brush.GradientStops.Add(New GradientStop With {.Offset = -0.1, .Color = New MyColor().FromHSL2(ColorHue - 15, ColorSat * 0.8, 91)})
-                Brush.GradientStops.Add(New GradientStop With {.Offset = 0.4, .Color = New MyColor().FromHSL2(ColorHue, ColorSat * 0.8, 91)})
-                Brush.GradientStops.Add(New GradientStop With {.Offset = 1.1, .Color = New MyColor().FromHSL2(ColorHue + 15, ColorSat * 0.8, 91)})
-                FrmMain.PanForm.Background = Brush
+            If IsDark Then
+                If Settings.Get(Of Boolean)("UiBackgroundColorful") Then
+                    Brush = New LinearGradientBrush With {.EndPoint = New Point(0.1, 1), .StartPoint = New Point(0.9, 0)}
+                    Brush.GradientStops.Add(New GradientStop With {.Offset = -0.1, .Color = New MyColor().FromHSL2(ColorHue - 15, Math.Min(ColorSat * 0.35, 30), 11)})
+                    Brush.GradientStops.Add(New GradientStop With {.Offset = 0.5, .Color = New MyColor().FromHSL2(ColorHue, Math.Min(ColorSat * 0.3, 25), 9)})
+                    Brush.GradientStops.Add(New GradientStop With {.Offset = 1.1, .Color = New MyColor().FromHSL2(ColorHue + 15, Math.Min(ColorSat * 0.35, 30), 11)})
+                    FrmMain.PanForm.Background = Brush
+                Else
+                    FrmMain.PanForm.Background = New SolidColorBrush(Color.FromRgb(14, 17, 23))
+                End If
             Else
-                FrmMain.PanForm.Background = New MyColor(245, 245, 245)
+                If Settings.Get(Of Boolean)("UiBackgroundColorful") Then
+                    Brush = New LinearGradientBrush With {.EndPoint = New Point(0.1, 1), .StartPoint = New Point(0.9, 0)}
+                    Brush.GradientStops.Add(New GradientStop With {.Offset = -0.1, .Color = New MyColor().FromHSL2(ColorHue - 15, ColorSat * 0.45, 94)})
+                    Brush.GradientStops.Add(New GradientStop With {.Offset = 0.4, .Color = New MyColor().FromHSL2(ColorHue, ColorSat * 0.45, 95)})
+                    Brush.GradientStops.Add(New GradientStop With {.Offset = 1.1, .Color = New MyColor().FromHSL2(ColorHue + 15, ColorSat * 0.45, 94)})
+                    FrmMain.PanForm.Background = Brush
+                Else
+                    FrmMain.PanForm.Background = New SolidColorBrush(Color.FromRgb(245, 246, 250))
+                End If
             End If
             FrmMain.PanForm.Background.Freeze()
         End Sub)

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -19,7 +19,7 @@ namespace PCLCS;
 /// </summary>
 public static class GitHubUpdateService {
 
-    public const string CurrentEnhancedVersion = "1.0.2";
+    public const string CurrentEnhancedVersion = "1.0.3";
     public const string RepoOwnerAndName = "STARSHINE56/SHL";
     public const string PrimaryAssetFileName = "SHL.exe";
     public const string FallbackAssetFileName = "STARSHINE.Launcher.exe";
@@ -33,7 +33,7 @@ public static class GitHubUpdateService {
             AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate
         };
         var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(25) };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) SHL/1.0.2");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) SHL/1.0.3");
         return client;
     }
 
@@ -217,7 +217,7 @@ public static class GitHubUpdateService {
         }
 
         using var dlClient = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
-        dlClient.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) SHL/1.0.2");
+        dlClient.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) SHL/1.0.3");
 
         Exception? lastErr = null;
         foreach (string url in candidateUrls.Distinct(StringComparer.OrdinalIgnoreCase)) {

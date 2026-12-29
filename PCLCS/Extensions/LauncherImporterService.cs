@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
@@ -154,7 +154,7 @@ public static class LauncherImporterService {
 
     private static HttpClient CreateMrpackClient() {
         var c = new HttpClient { Timeout = TimeSpan.FromSeconds(45) };
-        c.DefaultRequestHeaders.UserAgent.ParseAdd("SHL/1.0.2 (+https://github.com/STARSHINE56/SHL)");
+        c.DefaultRequestHeaders.UserAgent.ParseAdd("SHL/1.0.3 (+https://github.com/STARSHINE56/SHL)");
         return c;
     }
 
