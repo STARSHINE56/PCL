@@ -5,7 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              xmlns:local="clr-namespace:PCL"
              mc:Ignorable="d" x:Name="PanBack"
-             d:DesignHeight="417.2" Width="300">
+             d:DesignHeight="417.2" Width="316">
     <Grid Name="PanInput" RenderTransformOrigin="0.5,0.5">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -62,8 +62,18 @@
                     <TranslateTransform x:Name="AprilPosTrans" />
                 </TransformGroup>
             </Grid.RenderTransform>
-            <local:MyButton x:Name="BtnLaunch" Height="56" Margin="20,0" Text="正在加载" ColorType="Highlight" Padding="30,0,30,16" TextElement.FontWeight="SemiBold" IsEnabled="False" />
-            <TextBlock x:Name="LabVersion" Text="正在加载版本列表，请稍候" Margin="35,0,35,10" IsHitTestVisible="False" VerticalAlignment="Bottom" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" FontSize="11.5" Foreground="{DynamicResource ColorBrushGray2}" RenderTransformOrigin="0.5,-0.2">
+            <local:MyButton x:Name="BtnLaunch" Height="58" Margin="20,0" Text="正在加载" ColorType="Primary" Padding="30,0,30,18" TextElement.FontWeight="SemiBold" IsEnabled="False" />
+            <TextBlock x:Name="LabVersion" Text="正在加载版本列表，请稍候" Margin="35,0,35,10" IsHitTestVisible="False" VerticalAlignment="Bottom" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" FontSize="11.5" RenderTransformOrigin="0.5,-0.2">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource BasedOnTextBlock}">
+                        <Setter Property="Foreground" Value="{DynamicResource ColorBrushGray2}" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsEnabled, ElementName=BtnLaunch}" Value="True">
+                                <Setter Property="Foreground" Value="#E6FFFFFF" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
                 <TextBlock.RenderTransform>
                     <ScaleTransform ScaleX="{Binding RealRenderTransform.ScaleX, ElementName=BtnLaunch, Mode=OneWay}" ScaleY="{Binding RealRenderTransform.ScaleY, ElementName=BtnLaunch, Mode=OneWay}" />
                 </TextBlock.RenderTransform>

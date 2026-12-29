@@ -12,7 +12,7 @@
             <local:MyCard Margin="0,15,0,15" Title="SHL 智能自动化引擎">
                 <StackPanel Margin="25,40,25,18">
                     <local:MyHint x:Name="HintAutoStatus" Theme="Blue" IsWarn="False" Margin="0,0,0,12"
-                                  Text="SHL v1.0.3 · 后台全自动优化已启用，所有开关与配置修改即自动保存。" />
+                                  Text="SHL v1.0.4 · 后台全自动优化已启用，所有开关与配置修改即自动保存。" />
 
                     <local:MyCheckBox x:Name="CheckAutoMirror" Height="26"
                                       Text="启动时自动测速并优选最快下载源（同时无密钥自动走 MCIM 高速镜像防 403）" />

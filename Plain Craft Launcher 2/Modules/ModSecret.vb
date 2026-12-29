@@ -254,41 +254,40 @@ Friend Module ModSecret
         Sub()
             If Not FrmMain.IsLoaded Then Return
             Dim IsDark As Boolean = IsDarkModeActive()
-            '顶部条背景（深色采用星辰曜石渐变；浅色钳制亮度确保纯白文字对比度 >= 4.5:1）
-            Dim Brush = New LinearGradientBrush With {.EndPoint = New Point(1, 0), .StartPoint = New Point(0, 0)}
-            Dim Deltas = ColorHueTopbarDelta.Switch(Function(d) New Integer() {-d, 0, d}, Function(d) d)
+            Dim ReduceTransparency As Boolean = IsReduceTransparencyActive()
+            Dim HasMica As Boolean = PCLCS.ShellIconRefreshService.ApplyNativeWindowBackdrop(Handle, IsDark, ReduceTransparency)
+
+            '融底式中性顶栏（取消大面积饱和色块，让顶栏与画布自然融合）
+            Dim TitleBg As SolidColorBrush
             If IsDark Then
-                Brush.GradientStops.Add(New GradientStop With {.Offset = 0, .Color = New MyColor().FromHSL2(ColorHue + Deltas(0), Math.Min(ColorSat * 0.45, 36), 14)})
-                Brush.GradientStops.Add(New GradientStop With {.Offset = 0.5, .Color = New MyColor().FromHSL2(ColorHue + Deltas(1), Math.Min(ColorSat * 0.5, 40), 18)})
-                Brush.GradientStops.Add(New GradientStop With {.Offset = 1, .Color = New MyColor().FromHSL2(ColorHue + Deltas(2), Math.Min(ColorSat * 0.45, 36), 14)})
+                TitleBg = New SolidColorBrush(If(HasMica, Color.FromArgb(208, 17, 22, 34), Color.FromRgb(17, 22, 34)))
             Else
-                Dim BaseL = Math.Max(34, Math.Min(42, 40 + ColorLightAdjust * 0.35))
-                Brush.GradientStops.Add(New GradientStop With {.Offset = 0, .Color = New MyColor().FromHSL2(ColorHue + Deltas(0), Math.Min(ColorSat, 85), BaseL - 2)})
-                Brush.GradientStops.Add(New GradientStop With {.Offset = 0.5, .Color = New MyColor().FromHSL2(ColorHue + Deltas(1), Math.Min(ColorSat, 85), BaseL + 2)})
-                Brush.GradientStops.Add(New GradientStop With {.Offset = 1, .Color = New MyColor().FromHSL2(ColorHue + Deltas(2), Math.Min(ColorSat, 85), BaseL - 2)})
+                TitleBg = New SolidColorBrush(If(HasMica, Color.FromArgb(214, 246, 247, 251), Color.FromRgb(246, 247, 251)))
             End If
-            FrmMain.PanTitle.Background = Brush
-            FrmMain.PanTitle.Background.Freeze()
-            '主页面背景
+            TitleBg.Freeze()
+            FrmMain.PanTitle.Background = TitleBg
+
+            '主页面背景：柔和中性底 + 右上角极轻星辰微光（Win11 Mica 下保持轻微透感）
+            Dim Alpha As Byte = If(HasMica, CByte(216), CByte(255))
             If IsDark Then
                 If Settings.Get(Of Boolean)("UiBackgroundColorful") Then
-                    Brush = New LinearGradientBrush With {.EndPoint = New Point(0.1, 1), .StartPoint = New Point(0.9, 0)}
-                    Brush.GradientStops.Add(New GradientStop With {.Offset = -0.1, .Color = New MyColor().FromHSL2(ColorHue - 15, Math.Min(ColorSat * 0.35, 30), 11)})
-                    Brush.GradientStops.Add(New GradientStop With {.Offset = 0.5, .Color = New MyColor().FromHSL2(ColorHue, Math.Min(ColorSat * 0.3, 25), 9)})
-                    Brush.GradientStops.Add(New GradientStop With {.Offset = 1.1, .Color = New MyColor().FromHSL2(ColorHue + 15, Math.Min(ColorSat * 0.35, 30), 11)})
-                    FrmMain.PanForm.Background = Brush
+                    Dim Glow = New RadialGradientBrush With {.Center = New Point(0.85, 0.12), .GradientOrigin = New Point(0.85, 0.12), .RadiusX = 0.85, .RadiusY = 0.85}
+                    Dim AccentTint = New MyColor().FromHSL2(ColorHue, Math.Min(ColorSat * 0.45, 38), 16)
+                    Glow.GradientStops.Add(New GradientStop(Color.FromArgb(Alpha, CByte(AccentTint.R), CByte(AccentTint.G), CByte(AccentTint.B)), 0))
+                    Glow.GradientStops.Add(New GradientStop(Color.FromArgb(Alpha, 14, 17, 23), 1))
+                    FrmMain.PanForm.Background = Glow
                 Else
-                    FrmMain.PanForm.Background = New SolidColorBrush(Color.FromRgb(14, 17, 23))
+                    FrmMain.PanForm.Background = New SolidColorBrush(Color.FromArgb(Alpha, 14, 17, 23))
                 End If
             Else
                 If Settings.Get(Of Boolean)("UiBackgroundColorful") Then
-                    Brush = New LinearGradientBrush With {.EndPoint = New Point(0.1, 1), .StartPoint = New Point(0.9, 0)}
-                    Brush.GradientStops.Add(New GradientStop With {.Offset = -0.1, .Color = New MyColor().FromHSL2(ColorHue - 15, ColorSat * 0.45, 94)})
-                    Brush.GradientStops.Add(New GradientStop With {.Offset = 0.4, .Color = New MyColor().FromHSL2(ColorHue, ColorSat * 0.45, 95)})
-                    Brush.GradientStops.Add(New GradientStop With {.Offset = 1.1, .Color = New MyColor().FromHSL2(ColorHue + 15, ColorSat * 0.45, 94)})
-                    FrmMain.PanForm.Background = Brush
+                    Dim Glow = New RadialGradientBrush With {.Center = New Point(0.85, 0.12), .GradientOrigin = New Point(0.85, 0.12), .RadiusX = 0.85, .RadiusY = 0.85}
+                    Dim AccentTint = New MyColor().FromHSL2(ColorHue, Math.Min(ColorSat * 0.35, 30), 94)
+                    Glow.GradientStops.Add(New GradientStop(Color.FromArgb(Alpha, CByte(AccentTint.R), CByte(AccentTint.G), CByte(AccentTint.B)), 0))
+                    Glow.GradientStops.Add(New GradientStop(Color.FromArgb(Alpha, 246, 247, 251), 1))
+                    FrmMain.PanForm.Background = Glow
                 Else
-                    FrmMain.PanForm.Background = New SolidColorBrush(Color.FromRgb(245, 246, 250))
+                    FrmMain.PanForm.Background = New SolidColorBrush(Color.FromArgb(Alpha, 246, 247, 251))
                 End If
             End If
             FrmMain.PanForm.Background.Freeze()

@@ -1,4 +1,4 @@
-Public Class MyComboBox
+﻿Public Class MyComboBox
     Inherits ComboBox
     Implements ISettingControl
     Public Event TextChanged(sender As Object, e As TextChangedEventArgs)
@@ -106,7 +106,7 @@ Public Class MyComboBox
         Width = ActualWidth
         '将下拉菜单透明度与主窗口同步
         Try
-            CType(Template.FindName("PanPopup", Me), Grid).Opacity = FrmMain.Opacity
+            CType(Template.FindName("PanPopup", Me), Grid).Opacity = If(FrmMain?.PanBack IsNot Nothing, FrmMain.PanBack.Opacity, 1.0)
         Catch ex As Exception
             Logger.Error(ex, "设置下拉框透明度失败")
         End Try

@@ -153,7 +153,7 @@
                     <Setter.Value>
                         <ControlTemplate TargetType="Thumb">
                             <Border Background="{StaticResource ColorBrushSemiTransparent}" SnapsToDevicePixels="True">
-                                <Border Background="{TemplateBinding Foreground}" CornerRadius="6" Margin="2" />
+                                <Border Background="{TemplateBinding Foreground}" CornerRadius="4" Margin="2" Opacity="0.55" />
                             </Border>
                         </ControlTemplate>
                     </Setter.Value>

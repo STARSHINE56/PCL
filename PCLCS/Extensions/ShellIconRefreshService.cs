@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
@@ -158,4 +158,47 @@ public static class ShellIconRefreshService {
             });
         } catch { }
     }
+
+        [DllImport("dwmapi.dll", PreserveSig = true)]
+        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int dwAttribute, ref int pvAttribute, int cbAttribute);
+
+        /// <summary>
+        /// 为主窗口启用 Windows 11 原生圆角、沉浸式深色模式与 Mica 材质，在 Windows 10 上自动静默降级。
+        /// </summary>
+        public static bool ApplyNativeWindowBackdrop(IntPtr hwnd, bool isDark, bool reduceTransparency)
+        {
+            if (hwnd == IntPtr.Zero) return false;
+            bool micaApplied = false;
+            try
+            {
+                int darkVal = isDark ? 1 : 0;
+                if (DwmSetWindowAttribute(hwnd, 20, ref darkVal, sizeof(int)) != 0)
+                {
+                    DwmSetWindowAttribute(hwnd, 19, ref darkVal, sizeof(int));
+                }
+            }
+            catch { }
+            try
+            {
+                // DWMWA_WINDOW_CORNER_PREFERENCE = 33, DWMWCP_ROUND = 2
+                int cornerPref = 2;
+                DwmSetWindowAttribute(hwnd, 33, ref cornerPref, sizeof(int));
+            }
+            catch { }
+            try
+            {
+                // Windows 11 22H2+ (Build >= 22621) DWMWA_SYSTEMBACKDROP_TYPE = 38: 2 = Mica, 1 = None
+                if (Environment.OSVersion.Version.Build >= 22621)
+                {
+                    int backdrop = reduceTransparency ? 1 : 2;
+                    if (DwmSetWindowAttribute(hwnd, 38, ref backdrop, sizeof(int)) == 0 && !reduceTransparency)
+                    {
+                        micaApplied = true;
+                    }
+                }
+            }
+            catch { }
+            return micaApplied;
+        }
+
 }

@@ -26,7 +26,7 @@ public static class YggdrasilConnectService {
 
     private static HttpClient CreateClient() {
         var c = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
-        c.DefaultRequestHeaders.UserAgent.ParseAdd("SHL/1.0.3");
+        c.DefaultRequestHeaders.UserAgent.ParseAdd("SHL/1.0.4");
         return c;
     }
 

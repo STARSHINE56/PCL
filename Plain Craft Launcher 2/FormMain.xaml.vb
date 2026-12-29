@@ -48,7 +48,7 @@ Public Class FormMain
         [AddHandler](DragDrop.DragOverEvent, New DragEventHandler(AddressOf HandleDrag), handledEventsToo:=True)
         '加载 UI
         InitializeComponent()
-        Opacity = 0
+        PanBack.Opacity = 0
         '开启管理员权限下的文件拖拽
         If WindowsUtils.HasAdminRole() Then
             Static Helper As New DragHelper
@@ -93,16 +93,8 @@ Public Class FormMain
         BtnExtraApril.ShowCheck = AddressOf BtnExtraApril_ShowCheck
         BtnExtraShutdown.ShowCheck = AddressOf BtnExtraShutdown_ShowCheck
         BtnExtraApril.ShowRefresh()
-        '初始化尺寸改变
-        Dim Resizer As New MyResizer(Me)
-        Resizer.addResizerDown(ResizerB)
-        Resizer.addResizerLeft(ResizerL)
-        Resizer.addResizerLeftDown(ResizerLB)
-        Resizer.addResizerLeftUp(ResizerLT)
-        Resizer.addResizerRight(ResizerR)
-        Resizer.addResizerRightDown(ResizerRB)
-        Resizer.addResizerRightUp(ResizerRT)
-        Resizer.addResizerUp(ResizerT)
+        '启用 Windows 11 原生圆角与 Mica 材质（Win10 自动静默降级）
+        PCLCS.ShellIconRefreshService.ApplyNativeWindowBackdrop(Handle, IsDarkModeActive(), IsReduceTransparencyActive())
         'SHL 标题栏图标保持固定
         '加载窗口
         ThemeRefreshMain()
@@ -125,18 +117,25 @@ Public Class FormMain
         ShowWindowToTop()
         Dim HwndSource As Interop.HwndSource = PresentationSource.FromVisual(Me)
         HwndSource.AddHook(New Interop.HwndSourceHook(AddressOf WndProc))
-        AniStart({
-            AaCode(Sub() AniControlEnabled -= 1, 50),
-            AaOpacity(Me, Settings.Get(Of Integer)("UiLauncherTransparent") / 1000 + 0.4, 250, 100),
-            AaDouble(Sub(i) TransformPos.Y += i, -TransformPos.Y, 600, 100, New AniEaseOutBack(AniEasePower.Weak)),
-            AaDouble(Sub(i) TransformRotate.Angle += i, -TransformRotate.Angle, 500, 100, New AniEaseOutBack(AniEasePower.Weak)),
-            AaCode(
-            Sub()
-                PanBack.RenderTransform = Nothing
-                IsWindowLoadFinished = True
-                Logger.Info($"DPI：{DPI}，系统版本：{Environment.OSVersion.VersionString}，PCL 位置：{PathExe}")
-            End Sub, , True)
-        }, "Form Show")
+        Dim TargetOpacity As Double = Math.Max(0.4, Math.Min(1.0, Settings.Get(Of Integer)("UiLauncherTransparent") / 1000 + 0.4))
+        If Not SystemParameters.ClientAreaAnimation Then
+            AniControlEnabled -= 1
+            PanBack.Opacity = TargetOpacity
+            PanBack.RenderTransform = Nothing
+            IsWindowLoadFinished = True
+        Else
+            AniStart({
+                AaCode(Sub() AniControlEnabled -= 1, 30),
+                AaOpacity(PanBack, TargetOpacity - PanBack.Opacity, 220, 40, New AniEaseOutFluent(AniEasePower.Middle)),
+                AaDouble(Sub(i) TransformPos.Y += i, -TransformPos.Y, 220, 40, New AniEaseOutFluent(AniEasePower.Middle)),
+                AaCode(
+                Sub()
+                    PanBack.RenderTransform = Nothing
+                    IsWindowLoadFinished = True
+                    Logger.Info($"DPI：{DPI}，系统版本：{Environment.OSVersion.VersionString}，PCL 位置：{PathExe}")
+                End Sub, , True)
+            }, "Form Show")
+        End If
         'Timer 启动
         AniStart()
         TimerMainStart()
@@ -314,7 +313,7 @@ Public Class FormMain
                 Dim TransformScale As New ScaleTransform(1, 1)
                 PanBack.RenderTransform = New TransformGroup() With {.Children = New TransformCollection({TransformRotate, TransformPos, TransformScale})}
                 AniStart({
-                    AaOpacity(Me, -Opacity, 140, 40, New AniEaseOutFluent(AniEasePower.Weak)),
+                    AaOpacity(PanBack, -PanBack.Opacity, 140, 40, New AniEaseOutFluent(AniEasePower.Weak)),
                     AaDouble(
                     Sub(i)
                         TransformScale.ScaleX += i
@@ -397,20 +396,10 @@ Public Class FormMain
     End Sub
     Private Sub FormMain_StateChanged(sender As Object, e As EventArgs) Handles Me.StateChanged
         If WindowState = WindowState.Maximized Then
-            MaxHeight = SystemParameters.WorkArea.Height
-            MaxWidth = SystemParameters.WorkArea.Width
-            PanBack.Margin = New Thickness(0)
-            BorderForm.Margin = New Thickness(0)
-            RectForm.RadiusX = 0
-            RectForm.RadiusY = 0
+            PanBack.Margin = New Thickness(7)
             BtnTitleMax.Logo = "F1 M3,0 H14 V11 H12 V2 H3 Z M0,3 H11 V14 H0 Z M2,5 V12 H9 V5 Z"
         ElseIf WindowState = WindowState.Normal Then
-            MaxHeight = Double.PositiveInfinity
-            MaxWidth = Double.PositiveInfinity
-            PanBack.Margin = New Thickness(10)
-            BorderForm.Margin = New Thickness(8)
-            RectForm.RadiusX = 12
-            RectForm.RadiusY = 12
+            PanBack.Margin = New Thickness(0)
             BtnTitleMax.Logo = "F1 M0,0 H14 V14 H0 Z M2,2 V12 H12 V2 Z"
         End If
     End Sub

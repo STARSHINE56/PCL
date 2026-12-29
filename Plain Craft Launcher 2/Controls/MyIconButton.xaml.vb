@@ -1,4 +1,4 @@
-Imports System.Windows.Shapes
+﻿Imports System.Windows.Shapes
 
 Public Class MyIconButton
 
@@ -114,7 +114,8 @@ Public Class MyIconButton
                         Case Themes.Color
                             AnimList.Add(AaColor(Path, Shape.FillProperty, "ColorBrush2", AnimationColorIn))
                         Case Themes.White
-                            AnimList.Add(AaColor(PanBack, BackgroundProperty, New MyColor(50, 255, 255, 255) - PanBack.Background, AnimationColorIn))
+                            AnimList.Add(AaColor(Path, Shape.FillProperty, "ColorBrush1", AnimationColorIn))
+                            AnimList.Add(AaColor(PanBack, BackgroundProperty, "ColorBrush7", AnimationColorIn))
                         Case Themes.Red
                             AnimList.Add(AaColor(Path, Shape.FillProperty, New MyColor(255, 76, 76) - Path.Fill, AnimationColorIn))
                         Case Themes.Black
@@ -128,8 +129,8 @@ Public Class MyIconButton
                             AnimList.Add(AaColor(Path, Shape.FillProperty, "ColorBrush4", AnimationColorOut))
                             PanBack.Background = New MyColor(0, 255, 255, 255)
                         Case Themes.White
-                            AnimList.Add(AaColor(Path, Shape.FillProperty, "ColorBrush8", AnimationColorOut))
-                            AnimList.Add(AaColor(PanBack, BackgroundProperty, New MyColor(0, 255, 255, 255) - PanBack.Background, AnimationColorOut))
+                            AnimList.Add(AaColor(Path, Shape.FillProperty, "ColorBrushGray2", AnimationColorOut))
+                            AnimList.Add(AaColor(PanBack, BackgroundProperty, New MyColor(0, 128, 128, 128) - PanBack.Background, AnimationColorOut))
                         Case Themes.Red
                             AnimList.Add(AaColor(Path, Shape.FillProperty, New MyColor(160, 255, 76, 76) - Path.Fill, AnimationColorOut))
                             PanBack.Background = New MyColor(0, 255, 255, 255)
@@ -149,7 +150,7 @@ Public Class MyIconButton
                         Case Themes.Color
                             Path.SetResourceReference(Shape.FillProperty, "ColorBrush5")
                         Case Themes.White
-                            Path.SetResourceReference(Shape.FillProperty, "ColorBrush8")
+                            Path.SetResourceReference(Shape.FillProperty, "ColorBrushGray2")
                         Case Themes.Red
                             Path.Fill = New MyColor(160, 255, 76, 76)
                         Case Themes.Black

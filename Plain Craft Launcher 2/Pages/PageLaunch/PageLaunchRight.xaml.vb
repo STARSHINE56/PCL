@@ -32,6 +32,28 @@ Public Class PageLaunchRight
     Private Sub RefreshReal()
         Dim Content As String = Nothing, Url As String = Nothing
         Select Case Settings.Get(Of Integer)("UiCustomType")
+            Case 0
+                '默认 Starshine 概览卡片，避免主页右侧留白过空
+                Logger.Info("主页默认：SHL Starshine 概览")
+                Content = "
+                    <local:MyCard Title=""STARSHINE Launcher"" Margin=""0,0,0,15"">
+                        <StackPanel Margin=""25,40,25,20"">
+                            <TextBlock FontSize=""13.5"" LineHeight=""22"" TextWrapping=""Wrap"" Foreground=""{DynamicResource ColorBrushGray2}""
+                                Text=""欢迎使用 SHL。你可以在左侧直接启动已选版本，或通过下方快捷入口管理游戏资源与外观主题。"" />
+                            <WrapPanel Margin=""0,14,0,0"">
+                                <local:MyButton Margin=""0,0,10,8"" Width=""118"" Height=""34"" ColorType=""Highlight"" Text=""下载中心"" EventType=""切换页面"" EventData=""Download"" />
+                                <local:MyButton Margin=""0,0,10,8"" Width=""118"" Height=""34"" Text=""外观与设置"" EventType=""切换页面"" EventData=""Setup"" />
+                                <local:MyButton Margin=""0,0,10,8"" Width=""108"" Height=""34"" Text=""内存优化"" EventType=""内存优化"" EventData=""/"" />
+                                <local:MyButton Margin=""0,0,0,8"" Width=""108"" Height=""34"" Text=""检查更新"" EventType=""检查更新"" EventData=""/"" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </local:MyCard>
+                    <local:MyCard Title=""小贴士"" Margin=""0,0,0,15"">
+                        <TextBlock Margin=""25,38,23,15"" FontSize=""13.5"" LineHeight=""21"" IsHitTestVisible=""False"" Text=""{hint}"" TextWrapping=""Wrap"" Foreground=""{DynamicResource ColorBrush1}"" />
+                        <local:MyIconButton Height=""22"" Width=""22"" Margin=""9"" VerticalAlignment=""Top"" HorizontalAlignment=""Right""
+                            EventType=""刷新主页"" EventData=""/""
+                            Logo=""M512.0 838.3c-80.2 0-153.4-29.3-210.2-77.4l75.5-75.5c11.5-11.5 25.8-22.0 25.8-37.0a27.2 27.2 0 0 0-27.1-27.1H104.0c-27.1 0-27.1 23.9-27.1 27.1v271.9a27.1 27.1 0 0 0 27.1 27.1c15.0 0 27.8-16.6 42.5-31.2l77.9-77.9c76.6 67.7 177.1 108.9 287.4 108.9 221.7 0 404.5-166.0 431.2-380.6h-109.8c-25.9 154.2-159.7 271.9-321.3 271.9zM919.9 76.6c-15.0 0-27.8 16.6-42.5 31.3L799.5 185.8c-76.5-67.7-177.1-108.9-287.4-108.9-221.8 0-404.5 166.1-431.3 380.6H190.6c25.9-154.2 159.7-271.9 321.4-271.9 80.2 0 153.4 29.3 210.1 77.4l-75.5 75.5c-11.6 11.5-25.8 22.0-25.8 37.1a27.2 27.2 0 0 0 27.1 27.1h271.9c27.1 0 27.1-23.9 27.1-27.1V103.8a27.1 27.1 0 0 0-27.1-27.1z"" />
+                    </local:MyCard>"
             Case 1
                 '加载本地文件
                 Logger.Info("主页自定义数据来源：本地文件")
